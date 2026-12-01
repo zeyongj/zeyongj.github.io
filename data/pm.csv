@@ -1095,6 +1095,9 @@ V6J 1S2",N/A,TL
 4204 ? 4206 Hastings Street
 Burnaby, B.C. 
 V5C 2J6",N/A,KH
+5467,"GARDENA RENTAL
+632 Claremont Street
+Coquitlam, BC",N/A,KH
 5502,"SAGE
 5782 Berton Avenue
 Vancouver, BC V6S 0C1",BCS4265,CF
@@ -1531,19 +1534,19 @@ V5N 3Z3",EPS6681,"MC
 5626,"THE RESIDENCES AT LYNN VALLEY (ABCD)
 
 Building A - 2780 Valley Centre Avenue
-			North Vancouver, BC
-				V7J 0C4
+   North Vancouver, BC
+    V7J 0C4
 
-Building B - 	2785 Library Lane
-				North Vancouver, BC
-				V7J 0C3
+Building B -  2785 Library Lane
+    North Vancouver, BC
+    V7J 0C3
 
-Building C -	1210 East 27th Street
-				North Vancouver, BC
-				V7J 0C5
+Building C - 1210 East 27th Street
+    North Vancouver, BC
+    V7J 0C5
 
-Building D - 	2707 Library Lane 
-				North Vancouver, BC
+Building D -  2707 Library Lane 
+    North Vancouver, BC
 V7J 0C6",EPS4096,DC
 5627,"CRESTON - JOINT
 1411-1415 Bewicke  
@@ -2052,10 +2055,12 @@ V5H 4T4",LMS3131,MC
 1788 Columbia Street
 Vancouver, BC
 V5Y 0L7",EPS4489,SB
-5766,"GRAND CORNICHE 1
+"5766
+NLM as of January 31, 2027","GRAND CORNICHE 1
 6240 McKay Avenue
 Burnaby, BC
-V5H 4L8",NW3079,MC
+V5H 4L8",NW3079,"MC 
+(Diana N is Admin)"
 5767,"HOLLYBRIDGE AT RIVER GREEN
 6811 Pearson Way
 6833 Pearson Way
@@ -2621,6 +2626,8 @@ V5N 0H3",EPS9393,EL
 10250 Whalley Boulevard 
 Surrey, B.C.",EPS12248,BK
 5877,"THE OFFICES AT HOTEL GEORGIA
-699 Howe Street 
+669 Howe Street 
 Vancouver, BC 
 V6C 2T4",BCS4101,YM
+5878,"SALTON
+7272 & 7273 183 Street Surrey, BC.",EPS13274,CL
