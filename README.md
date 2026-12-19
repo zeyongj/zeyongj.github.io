@@ -5,7 +5,7 @@ A modern, high-performance web application for searching and managing Rancho pro
 ## 🌟 Features
 
 ### Public Search Interface
-- **Light and dark modes** are available beside the logo. The site starts in light mode and remembers a manual choice in this browser across Search and Admin.
+- Click the Rancho logo to switch between **light and dark modes**. The site starts in light mode and remembers a manual choice in this browser across Search and Admin.
 - **Simple Search**: Quick lookup by 4-digit project number
 - **Multi-Project Search**: Search multiple projects simultaneously (comma-separated)
 - **Strata Plan Search**: Find projects by strata plan number
@@ -38,7 +38,6 @@ rancho-search/
 ├── admin.html          # Admin dashboard
 ├── theme.js            # Shared browser preference
 ├── theme.css           # Theme switch and dark palette
-├── icons/              # Sun and moon icons with their Lucide license
 ├── rancho-logo.png     # Company logo
 ├── README.md           # This file
 └── data/

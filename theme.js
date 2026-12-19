@@ -10,12 +10,7 @@
   function apply(value) {
     const dark = value === 'dark';
     root.dataset.theme = dark ? 'dark' : 'light';
-    const button = document.getElementById('themeToggle');
-    if (!button) return;
-    const target = dark ? 'Light mode' : 'Dark mode';
-    button.querySelector('.theme-label').textContent = target;
-    button.title = 'Switch to ' + target.toLowerCase();
-    button.setAttribute('aria-label', button.title);
+    document.getElementById('themeToggle')?.setAttribute('aria-pressed', String(dark));
   }
 
   // Pick the palette before the first paint, including when navigating to Admin.

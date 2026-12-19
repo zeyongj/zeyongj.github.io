@@ -17,7 +17,6 @@ your-repository/
 ├── admin.html              ← Admin dashboard
 ├── theme.js                ← Theme preference for both pages
 ├── theme.css               ← Theme styles
-├── icons/                  ← moon.svg, sun.svg and LICENSE
 ├── rancho-logo.png         ← Your company logo
 ├── README.md               ← Documentation
 └── data/
@@ -63,7 +62,6 @@ rancho-project/
 ├── admin.html
 ├── theme.js
 ├── theme.css
-├── icons/
 ├── rancho-logo.png
 ├── README.md
 └── data/

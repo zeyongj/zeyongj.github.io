@@ -27,7 +27,6 @@
 ✅ admin.html
 ✅ theme.js
 ✅ theme.css
-✅ icons/ (moon.svg, sun.svg and LICENSE)
 ✅ rancho-logo.png
 ✅ README.md
 ✅ data/pm.csv
