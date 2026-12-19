@@ -15,6 +15,9 @@ your-repository/
 ├── project-search.js       ← Strata search logic
 ├── data-source.js          ← Shared data loader
 ├── admin.html              ← Admin dashboard
+├── theme.js                ← Theme preference for both pages
+├── theme.css               ← Theme styles
+├── icons/                  ← moon.svg, sun.svg and LICENSE
 ├── rancho-logo.png         ← Your company logo
 ├── README.md               ← Documentation
 └── data/
@@ -58,6 +61,9 @@ rancho-project/
 ├── project-search.js
 ├── data-source.js
 ├── admin.html
+├── theme.js
+├── theme.css
+├── icons/
 ├── rancho-logo.png
 ├── README.md
 └── data/

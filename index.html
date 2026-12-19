@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rancho Project Search</title>
+  <script src="theme.js"></script>
   <style>
     * {
       margin: 0;
@@ -879,11 +880,15 @@
       .btn-group .btn { padding-inline: 10px; font-size: 13px; }
     }
   </style>
+  <link rel="stylesheet" href="theme.css">
 </head>
 <body>
   <div class="container">
     <div class="logo">
       <img src="rancho-logo.png" alt="Rancho Logo">
+      <button id="themeToggle" type="button" class="theme-toggle">
+        <span class="theme-label">Dark mode</span>
+      </button>
     </div>
     <div class="current-time" id="currentTime">Loading time...</div>
     <div class="visit-counter" id="visitCounter">📍 Location: <span id="userLocation">Loading...</span></div>
@@ -1629,7 +1634,7 @@
               ⚠️ This project is No Longer Managed by Rancho
             </div>
             ${assignment ? renderStrataDetails(assignment) : ''}
-            <div style="color: #6c757d; margin-top: 10px;">
+            <div style="color: var(--muted, #6c757d); margin-top: 10px;">
               <strong>Note:</strong> This project has been transferred to another management company.
               For more information, please check the Project List or contact PM/Admin.
             </div>
