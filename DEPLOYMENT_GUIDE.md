@@ -13,6 +13,7 @@
 your-repository/
 ├── index.html              ← Main search page
 ├── project-search.js       ← Strata search logic
+├── data-source.js          ← Shared data loader
 ├── admin.html              ← Admin dashboard
 ├── rancho-logo.png         ← Your company logo
 ├── README.md               ← Documentation
@@ -55,6 +56,7 @@ Create a folder locally with this structure:
 rancho-project/
 ├── index.html
 ├── project-search.js
+├── data-source.js
 ├── admin.html
 ├── rancho-logo.png
 ├── README.md
@@ -229,9 +231,10 @@ When you need to update CSV files:
    - Or upload replacement file
    - Commit changes
 
-3. **Wait for Update**:
-   - Changes typically live in 30-60 seconds
-   - Hard refresh your browser: Ctrl+Shift+R
+3. **Verify the data version**
+   - Commit related files together on `main`. Open the site or select **Refresh Data**.
+   - Match the revision above the tabs to the latest commit that changed `data/`.
+   - A warning means the site is using an earlier version or the published Pages copy. Check the files and try again later.
 
 ### Update AP/AR Rules
 
@@ -317,7 +320,7 @@ Edit the CSS variables in `index.html` and `admin.html`:
 - Check that project exists in pm.csv
 - Verify CSV formatting (no extra quotes or line breaks)
 - Check browser console for parsing errors
-- Try hard refresh: Ctrl+Shift+R
+- Select **Refresh Data** and check the revision above the tabs.
 
 ### Problem: Admin login fails
 

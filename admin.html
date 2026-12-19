@@ -307,7 +307,7 @@
       <div class="section-divider"></div>
 
       <h3 style="color: var(--primary); margin-bottom: 10px;">📥 Download Data</h3>
-      <p class="download-note">Download the published files from <code>data/</code>. Uploads and edits saved only in this browser are excluded.</p>
+      <p class="download-note">Each download checks the latest version of <code>data/</code> on GitHub. Local edits and uploads are excluded.</p>
       <div class="form-group">
         <label for="downloadFile">Data file</label>
         <select id="downloadFile">
@@ -375,6 +375,7 @@
     </div>
   </div>
 
+  <script src="data-source.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"
           integrity="sha384-DT0Ls0mO7JmjTnT+oBuMhEJzYJO1zUqzuuMXNdnOmOQRIpN2BgSjvBV/j50NngIT"
           crossorigin="anonymous"></script>
@@ -383,7 +384,7 @@
     const PWD_KEY = 'rz_admin_pwd';
     const AP_KEY = 'rz_ap_data';
     const AR_KEY = 'rz_ar_data';
-    const DATA_FILES = ['pm.csv', 'nlm.csv', 'fa.csv', 'rm.csv', 'gst.csv', 'ap.json', 'ar.json'];
+    const DATA_FILES = ProjectData.FILES;
 
     // Initialize default password
     if (!localStorage.getItem(PWD_KEY)) {
@@ -479,14 +480,6 @@
         password !== '' && password === localStorage.getItem(PWD_KEY);
     }
 
-    async function fetchDataFile(name, signal) {
-      const response = await fetch('data/' + name, { cache: 'no-store', signal });
-      if (!response.ok || response.headers.get('content-type')?.includes('text/html')) {
-        throw new Error(`Could not download ${name}. Please try again.`);
-      }
-      return [name, new Uint8Array(await response.arrayBuffer())];
-    }
-
     async function handleDownload(event) {
       event.preventDefault();
       if (activeDownload || !downloadDialog.open) return;
@@ -511,7 +504,19 @@
         if (all && !window.fflate) {
           throw new Error('ZIP support is unavailable. Reload the page or select a single file.');
         }
-        const entries = await Promise.all(files.map(name => fetchDataFile(name, controller.signal)));
+        const { signal } = controller;
+        let version;
+        try {
+          version = await ProjectData.latest(signal);
+        } catch (error) {
+          if (signal.aborted || !downloadDialog.open) return;
+          if (!confirm('Could not verify the latest GitHub data. Download the published GitHub Pages copy instead? It may be older.')) return;
+        }
+        if (signal.aborted || !downloadDialog.open) return;
+        if (!canDownload(password)) throw new Error('Your login or password changed. Please log in again.');
+        const entries = await Promise.all(files.map(async name =>
+          [name, await ProjectData.file(name, version, signal)]
+        ));
         if (controller.signal.aborted || !downloadDialog.open) return;
         if (!canDownload(password)) throw new Error('Your login or password changed. Please log in again.');
 

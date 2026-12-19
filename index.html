@@ -130,6 +130,23 @@
       background: var(--border);
     }
 
+    .data-sync {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      margin-bottom: 18px;
+      color: #526071;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    #dataStatus { flex: 1 1 260px; }
+    #dataStatus.warning { color: #8a460b; }
+    #refreshDataBtn { padding: 8px 14px; color: var(--primary); }
+    #refreshDataBtn:disabled { opacity: 0.7; cursor: wait; }
+
     /* ── Top-level tab bar ── */
     .top-tabs {
       display: flex;
@@ -755,6 +772,11 @@
         </div>
       </div>
 
+      <div class="data-sync">
+        <div id="dataStatus" role="status" aria-live="polite">Checking for updates…</div>
+        <button type="button" class="btn btn-secondary" id="refreshDataBtn">Refresh Data</button>
+      </div>
+
       <!-- Top-level Tabs -->
       <div class="top-tabs">
         <button class="top-tab active-strata" id="tabStrata" data-tab="strata">
@@ -880,25 +902,22 @@
   </div>
 
   <footer>
-    <div class="footer-date" id="lastModified">Site last updated: Loading...</div>
+    <div class="footer-date" id="lastModified">Website published · Loading...</div>
     <div>© <span id="currentYear"></span> Zeyong Jin. All Rights Reserved.</div>
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
   <script src="project-search.js?v=2"></script>
+  <script src="data-source.js"></script>
   <script>
     // ═══════════════════════════════════════════════════════════════
     //  DATA & STATE
     // ═══════════════════════════════════════════════════════════════
-    let dataCache = {
-      pm: [], nlm: [], fa: [], ap: [], ar: [],
-      rm: [],
-      loaded: false, rmLoaded: false, loadTime: null
-    };
-
+    let dataVersion = null;
+    let lastStrataSearch = null;
     let strataIndex;
     let gstProjects = new Set();
-    let rmIndex = new Map();
+    let rmIndex;
     let searchMode = 'simple';
     let activeTab = 'strata';
 
@@ -909,11 +928,14 @@
     let rmSearchTime = 0;
     let rmSearchQuery = '';
 
-    const BASE_URL = 'data/';
-
     // ═══════════════════════════════════════════════════════════════
     //  INIT
     // ═══════════════════════════════════════════════════════════════
+    // A page restored from browser history can still hold an old in-memory index.
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) loadDataAsync();
+    });
+
     document.addEventListener('DOMContentLoaded', () => {
       loadDataAsync();
       setupEventListeners();
@@ -927,6 +949,8 @@
     //  EVENTS
     // ═══════════════════════════════════════════════════════════════
     function setupEventListeners() {
+      document.getElementById('refreshDataBtn').addEventListener('click', loadDataAsync);
+
       // Top tabs
       document.querySelectorAll('.top-tab').forEach(tab => {
         tab.addEventListener('click', e => switchTopTab(e.currentTarget.dataset.tab));
@@ -1023,95 +1047,99 @@
     //  DATA LOADING
     // ═══════════════════════════════════════════════════════════════
     async function loadDataAsync() {
-      if (dataCache.loaded && dataCache.rmLoaded) return;
-
-      const cachedData = localStorage.getItem('rancho_data_cache');
-      const cacheTimestamp = localStorage.getItem('rancho_cache_time');
-      const cacheAge = cacheTimestamp ? Date.now() - parseInt(cacheTimestamp) : Infinity;
-
-      let cached;
-      if (cachedData && cacheAge < 3600000) {
-        try {
-          const data = JSON.parse(cachedData);
-          if (['pm', 'nlm', 'fa', 'ap', 'ar'].every(key => Array.isArray(data[key])) && data.pm.length) {
-            cached = data;
-          }
-        } catch (e) {
-          console.log('Cache invalid, reloading...');
-        }
-      }
-
-      const loadingEl = document.getElementById('loading');
-      loadingEl.style.display = 'block';
+      const button = document.getElementById('refreshDataBtn');
+      if (button.disabled) return;
+      const status = document.getElementById('dataStatus');
+      const loading = document.getElementById('loading');
+      button.disabled = true;
+      button.textContent = 'Checking…';
+      status.classList.remove('warning');
+      status.textContent = 'Checking for updates…';
+      if (!dataVersion) loading.style.display = 'block';
 
       try {
-        const startTime = performance.now();
-        // GST is refreshed separately from the one-hour project cache. A missing
-        // list must be visible to the user without disabling regular searches.
-        const [rm, gst, strata] = await Promise.all([
-          fetchAndParseRM().catch(error => {
-            console.warn('RM data unavailable:', error);
-            return null;
-          }),
-          fetchGST().catch(error => {
-            console.warn('GST list unavailable:', error);
-            return null;
-          }),
-          cached ? null : Promise.all([
-            fetchAndParsePM(), fetchAndParseNLM(), fetchAndParseFA(),
-            fetchJSON('ap.json'), fetchJSON('ar.json')
-          ])
-        ]);
-        gstProjects = gst;
-        if (cached) {
-          const { pm, nlm, fa, ap, ar } = cached;
-          Object.assign(dataCache, { pm, nlm, fa, ap, ar });
-        } else {
-          [dataCache.pm, dataCache.nlm, dataCache.fa, dataCache.ap, dataCache.ar] = strata;
-          if (!dataCache.pm.length) throw new Error('Empty PM list');
-          try {
-            localStorage.setItem('rancho_data_cache', JSON.stringify({
-              pm: dataCache.pm, nlm: dataCache.nlm, fa: dataCache.fa,
-              ap: dataCache.ap, ar: dataCache.ar
-            }));
-            localStorage.setItem('rancho_cache_time', Date.now().toString());
-          } catch (e) { console.warn('Could not cache:', e); }
+        const { version, data, warning } = await ProjectData.load(dataVersion, prepareData);
+        if (data) {
+          dataVersion = version;
+          applyData(data);
         }
-
-        buildSearchIndex();
-        dataCache.loaded = true;
-        if (rm) {
-          dataCache.rm = rm;
-          buildRMIndex();
-          dataCache.rmLoaded = true;
+        const revision = version.sha && new Date(version.date).toLocaleString('en-US', {
+          year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
+        }) + ' · ' + version.sha.slice(0, 7);
+        status.classList.toggle('warning', Boolean(warning));
+        if (warning) {
+          const source = revision ? 'previous data from ' + revision : 'the published GitHub Pages copy';
+          status.textContent = warning + ' Showing ' + source + '. Retry later.';
         } else {
-          document.getElementById('rmSearchBtn').textContent = 'RM data unavailable. Refresh to retry.';
-          document.getElementById('rmSearchBtn').disabled = true;
+          status.textContent = 'Data updated ' + revision + ' · Checked ' + new Date().toLocaleTimeString('en-US');
         }
-        dataCache.loadTime = performance.now() - startTime;
-        updateStats();
-        loadingEl.style.display = 'none';
-        console.log(`All data loaded in ${dataCache.loadTime.toFixed(2)}ms`);
       } catch (error) {
-        console.error('Error loading data:', error);
-        loadingEl.innerHTML = '<div style="color: var(--danger);">Error loading data. Please refresh the page.</div>';
+        console.error('Could not load data:', error);
+        status.classList.add('warning');
+        status.textContent = 'Data unavailable. Select Refresh Data to retry.';
+      } finally {
+        loading.style.display = 'none';
+        button.disabled = false;
+        button.textContent = 'Refresh Data';
       }
     }
 
-    async function fetchData(filename) {
-      const res = await fetch(BASE_URL + filename, { cache: 'no-cache' });
-      if (!res.ok) throw new Error(`${filename}: HTTP ${res.status}`);
-      return res;
+    function prepareData(files, allowPartial = false) {
+      function optional(parse, name) {
+        try { return parse(files[name]); }
+        catch (error) {
+          if (!allowPartial) throw error;
+          console.warn(name + ' unavailable:', error);
+          return null;
+        }
+      }
+      const pm = parsePM(files['pm.csv']);
+      const nlm = parseNLM(files['nlm.csv']);
+      const fa = parseFA(files['fa.csv']);
+      const ap = parsePortfolio(files['ap.json']);
+      const ar = parsePortfolio(files['ar.json']);
+      const gst = optional(parseGST, 'gst.csv');
+      const rm = optional(parseRM, 'rm.csv');
+      if (!pm.length || !fa.length || !nlm.length) throw new Error('Empty Strata data');
+      return {
+        strata: buildSearchIndex(pm, fa, nlm, ap, ar),
+        rm: rm && buildRMIndex(rm),
+        gst
+      };
     }
 
-    async function fetchJSON(filename) {
-      const res = await fetchData(filename);
-      return res.json();
+    function applyData(data) {
+      strataIndex = data.strata;
+      rmIndex = data.rm;
+      gstProjects = data.gst;
+      for (const key of ['pmOptions', 'faOptions']) {
+        const list = document.getElementById(key);
+        list.replaceChildren(...strataIndex[key].map(name => new Option(name, name)));
+      }
+      const rmButton = document.getElementById('rmSearchBtn');
+      rmButton.disabled = !rmIndex;
+      rmButton.textContent = rmIndex ? 'Search RM Projects' : 'RM data unavailable. Refresh to retry.';
+      updateStats();
+
+      // Repeat the submitted search, preserving any edits made since then.
+      if (!document.getElementById('resultsContainer').classList.contains('active')) return;
+      if (activeTab === 'strata' && lastStrataSearch) runStrataSearch(lastStrataSearch, false);
+      if (activeTab === 'rm' && rmIndex && rmSearchQuery) {
+        runRMSearch(rmSearchQuery, false, Math.max(RM_PAGE_SIZE, rmDisplayedCount));
+      }
     }
 
-    async function fetchGST() {
-      const res = await fetchData('gst.csv');
-      const { data, errors } = Papa.parse(await res.text(), {
+    function parsePortfolio(text) {
+      const rules = JSON.parse(text);
+      if (!Array.isArray(rules) || !rules.every(rule =>
+        typeof rule?.Name === 'string' && ['Portfolio', 'Include', 'Exclude'].every(
+          key => rule[key] == null || typeof rule[key] === 'string'
+        ))) throw new Error('Invalid portfolio data');
+      return rules;
+    }
+
+    function parseGST(text) {
+      const { data, errors } = Papa.parse(text, {
         header: true, delimiter: ',', skipEmptyLines: 'greedy', transformHeader: h => h.trim()
       });
       const numbers = data.map(row => row.Project?.trim());
@@ -1121,14 +1149,14 @@
       return new Set(numbers);
     }
 
-    async function fetchAndParsePM() {
-      const res = await fetchData('pm.csv');
-      const text = await res.text();
+    function parsePM(text) {
       const parsed = Papa.parse(text, {
         header: true, skipEmptyLines: true, quoteChar: '"',
         transformHeader: h => h.trim()
       });
 
+      if (parsed.errors.length || !parsed.meta.fields.includes('PROJECT NAME') ||
+          !parsed.meta.fields.includes('PM')) throw new Error('Invalid PM list');
       // Preserve the existing card summary for two-line fields. Keep the
       // original CSV lines in raw so co-managers can be searched separately.
       function cardText(value = '') {
@@ -1147,19 +1175,17 @@
       }).filter(r => r.proj);
     }
 
-    async function fetchAndParseNLM() {
-      const res = await fetchData('nlm.csv');
-      const text = await res.text();
-      const parsed = Papa.parse(text, { header: true });
+    function parseNLM(text) {
+      const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
+      if (parsed.errors.length) throw new Error('Invalid NLM list');
       return parsed.data.map(r => extractProjectNumber(r['PROJ #'] || r['Proj#'] || '')).filter(p => p);
     }
 
-    async function fetchAndParseFA() {
-      const res = await fetchData('fa.csv');
-      const text = await res.text();
+    function parseFA(text) {
       const parsed = Papa.parse(text, {
         header: true, skipEmptyLines: true, quoteChar: '"', delimitersToGuess: [',', '\t']
       });
+      if (parsed.errors.length || !parsed.meta.fields.includes('FA')) throw new Error('Invalid FA list');
       return parsed.data.map(r => {
         const projRaw = Object.values(r)[0] || '';
         const proj = projRaw.trim().match(/^\d{4}/)?.[0] || '';
@@ -1168,9 +1194,7 @@
       }).filter(r => r.proj);
     }
 
-    async function fetchAndParseRM() {
-      const res = await fetchData('rm.csv');
-      const text = await res.text();
+    function parseRM(text) {
       // rm.csv has 2 extra header rows (title + date) before the actual column headers.
       // Strip them so PapaParse picks up the real headers (PROJECT, FILE#, Unit #, ...).
       const lines = text.split(/\r?\n/);
@@ -1185,10 +1209,8 @@
         header: true, skipEmptyLines: true, transformHeader: h => h.trim()
       });
 
-      console.log('RM CSV headers found:', parsed.meta.fields);
-      console.log('RM CSV rows parsed:', parsed.data.length);
-
-      return parsed.data.map(r => {
+      if (parsed.errors.length || !parsed.meta.fields.includes('FILE#')) throw new Error('Invalid RM list');
+      const records = parsed.data.map(r => {
         const fileNum = (r['FILE#'] || '').trim();
         if (!fileNum) return null;
         return {
@@ -1202,6 +1224,8 @@
           acct: (r['ACCT'] || '').trim()
         };
       }).filter(r => r !== null && r.key);
+      if (!records.length) throw new Error('Empty RM list');
+      return records;
     }
 
     function extractProjectNumber(str) {
@@ -1215,30 +1239,27 @@
     // ═══════════════════════════════════════════════════════════════
     //  INDEX BUILDING
     // ═══════════════════════════════════════════════════════════════
-    function buildSearchIndex() {
-      strataIndex = ProjectSearch.buildIndex(dataCache.pm, dataCache.fa, dataCache.nlm);
-      for (const key of ['pmOptions', 'faOptions']) {
-        const list = document.getElementById(key);
-        list.replaceChildren(...strataIndex[key].map(name => new Option(name, name)));
-      }
+    function buildSearchIndex(pm, fa, nlm, ap, ar) {
+      const index = ProjectSearch.buildIndex(pm, fa, nlm);
       // Portfolio assignments depend on the number, independently of PM and NLM status.
       function assignPortfolio(record, proj) {
         const num = parseInt(proj, 10);
-        const missing = strataIndex.projects.has(proj) ? '—' : '-';
-        record.ap = findPerson(proj, num, dataCache.ap) || missing;
-        record.ar = findPerson(proj, num, dataCache.ar) || missing;
+        const missing = index.projects.has(proj) ? '—' : '-';
+        record.ap = findPerson(proj, num, ap) || missing;
+        record.ar = findPerson(proj, num, ar) || missing;
       }
-      strataIndex.projects.forEach(assignPortfolio);
-      strataIndex.faOnly.forEach(assignPortfolio);
+      index.projects.forEach(assignPortfolio);
+      index.faOnly.forEach(assignPortfolio);
+      return index;
     }
 
-    function buildRMIndex() {
-      rmIndex.clear();
-      dataCache.rm.forEach(r => {
-        if (!rmIndex.has(r.key)) rmIndex.set(r.key, []);
-        rmIndex.get(r.key).push(r);
+    function buildRMIndex(records) {
+      const index = new Map();
+      records.forEach(r => {
+        if (!index.has(r.key)) index.set(r.key, []);
+        index.get(r.key).push(r);
       });
-      console.log(`RM index: ${rmIndex.size} projects, ${dataCache.rm.length} records`);
+      return index;
     }
 
     function findPerson(key, num, data) {
@@ -1262,8 +1283,7 @@
     //  STRATA SEARCH
     // ═══════════════════════════════════════════════════════════════
     function performSearch() {
-      if (!dataCache.loaded) { alert('Data is still loading. Please wait...'); return; }
-      const startTime = performance.now();
+      if (!dataVersion) { alert('Data is not ready. Check the data status above.'); return; }
       const query = document.getElementById('searchInput').value.trim();
       const advanced = document.getElementById('advancedSearch').classList.contains('active');
       const filters = advanced ? {
@@ -1276,8 +1296,14 @@
         alert('Enter a search term or choose an advanced filter.');
         return;
       }
-      const { results, nlmProjects } = ProjectSearch.search(strataIndex, { mode: searchMode, query, ...filters });
-      displayResults(results, performance.now() - startTime, query, nlmProjects);
+      lastStrataSearch = { mode: searchMode, query, ...filters };
+      runStrataSearch(lastStrataSearch);
+    }
+
+    function runStrataSearch(criteria, scroll = true) {
+      const startTime = performance.now();
+      const { results, nlmProjects } = ProjectSearch.search(strataIndex, criteria);
+      displayResults(results, performance.now() - startTime, criteria, nlmProjects, scroll);
     }
 
     function gstBadge(proj) {
@@ -1301,7 +1327,7 @@
         </div>`;
     }
 
-    function displayResults(results, searchTime, query, nlmProjects = []) {
+    function displayResults(results, searchTime, { query, mode }, nlmProjects, scroll) {
       document.getElementById('gstWarning').hidden = gstProjects !== null;
       const container = document.getElementById('resultsContainer');
       const resultsEl = document.getElementById('results');
@@ -1312,7 +1338,7 @@
       titleEl.style.color = 'var(--primary)';
 
       let headerText = 'Search Results';
-      if (query && searchMode === 'strata' && results.length > 0) headerText = `Projects with Strata Plan: ${query}`;
+      if (query && mode === 'strata' && results.length > 0) headerText = `Projects with Strata Plan: ${query}`;
       titleEl.textContent = headerText;
 
       const total = results.length + nlmProjects.length;
@@ -1363,18 +1389,22 @@
       `).join('');
 
       resultsEl.innerHTML = html;
-      container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (scroll) container.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     // ═══════════════════════════════════════════════════════════════
     //  RM SEARCH
     // ═══════════════════════════════════════════════════════════════
     function performRMSearch() {
-      if (!dataCache.rmLoaded) { alert('RM data is still loading. Please wait...'); return; }
-      const startTime = performance.now();
+      if (!dataVersion || !rmIndex) { alert('RM data is not ready. Check the data status above.'); return; }
       const rawQuery = document.getElementById('rmSearchInput').value.trim();
       if (!rawQuery) { alert('Please enter a search term'); return; }
 
+      runRMSearch(rawQuery);
+    }
+
+    function runRMSearch(rawQuery, scroll = true, limit = RM_PAGE_SIZE) {
+      const startTime = performance.now();
       const query = rawQuery.toUpperCase();
       let matchedGroups = [];
 
@@ -1403,7 +1433,7 @@
       rmSearchTime = performance.now() - startTime;
       rmSearchQuery = rawQuery;
 
-      displayRMResults();
+      displayRMResults(scroll, limit);
     }
 
     function loadMoreRM() {
@@ -1488,7 +1518,7 @@
         </div>`;
     }
 
-    function displayRMResults() {
+    function displayRMResults(scroll, limit) {
       document.getElementById('gstWarning').hidden = true;
       const container = document.getElementById('resultsContainer');
       const resultsEl = document.getElementById('results');
@@ -1513,15 +1543,15 @@
         return;
       }
 
-      // Show first page
-      const page = rmAllGroups.slice(0, RM_PAGE_SIZE);
+      // Keep the number of visible pages when refreshing the data.
+      const page = rmAllGroups.slice(0, limit);
       rmDisplayedCount = page.length;
 
       let html = page.map(renderRMGroupHTML).join('');
       html += buildLoadMoreHTML();
 
       resultsEl.innerHTML = html;
-      container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (scroll) container.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function appendRMResults() {
@@ -1570,15 +1600,15 @@
       document.getElementById('stats').style.display = 'grid';
       document.getElementById('totalProjects').textContent = strataIndex.projects.size;
       document.getElementById('nlmCount').textContent = strataIndex.nlm.size;
-      document.getElementById('rmProjectCount').textContent = dataCache.rmLoaded ? rmIndex.size : '—';
+      document.getElementById('rmProjectCount').textContent = rmIndex?.size ?? '—';
       document.getElementById('strataCountBadge').textContent = strataIndex.projects.size;
-      document.getElementById('rmCountBadge').textContent = dataCache.rmLoaded ? rmIndex.size : '—';
+      document.getElementById('rmCountBadge').textContent = rmIndex?.size ?? '—';
     }
 
     function updateFooter() {
       const lastMod = new Date(document.lastModified);
       document.getElementById('lastModified').textContent =
-        'Site last updated: ' + lastMod.toLocaleString('en-US', {
+        'Website published · ' + lastMod.toLocaleString('en-US', {
           year: 'numeric', month: 'long', day: 'numeric',
           hour: '2-digit', minute: '2-digit'
         });

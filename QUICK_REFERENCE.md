@@ -23,6 +23,7 @@
 ```
 ✅ index.html
 ✅ project-search.js
+✅ data-source.js
 ✅ admin.html
 ✅ rancho-logo.png
 ✅ README.md
@@ -80,13 +81,14 @@ Sign in, select a file or **All data files (.zip)** in **Download Data**, and en
 ### Update CSV Files
 1. Edit file locally
 2. Upload to GitHub (replace existing)
-3. Wait 30-60 seconds
-4. Hard refresh: `Ctrl+Shift+R`
+3. Commit related changes together on `main`.
+4. Open the site or select **Refresh Data**. Check the timestamp and revision above the project tabs.
+5. If an update fails, the site identifies the previous data or the published copy. Retry later.
 
 ### Update AP/AR Rules
 1. Login to admin dashboard
 2. Add/edit/delete entries
-3. Saves automatically
+3. Changes are saved in this browser. Commit the updated JSON files in `data/` to publish them.
 
 ---
 

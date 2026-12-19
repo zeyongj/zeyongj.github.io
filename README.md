@@ -23,7 +23,7 @@ A modern, high-performance web application for searching and managing Rancho pro
 ## 🚀 Performance
 
 - **Sub-5ms Search**: Optimized in-memory indexing for instant results
-- **Data caching** keeps Strata data for up to an hour. GST and RM lists reload on each page visit.
+- **Refresh Data** checks the latest GitHub revision of `data/` on opening the site and on demand. Unchanged files are reused as a complete set.
 - **Concurrent Users**: Supports multiple simultaneous searches
 - **Lightweight**: No backend required, pure static deployment
 
@@ -33,6 +33,7 @@ A modern, high-performance web application for searching and managing Rancho pro
 rancho-search/
 ├── index.html          # Main search interface
 ├── project-search.js   # Strata indexing and matching
+├── data-source.js      # GitHub revision checks, data loading and fallback
 ├── admin.html          # Admin dashboard
 ├── rancho-logo.png     # Company logo
 ├── README.md           # This file
@@ -134,7 +135,15 @@ Exclude: 5250,5275
 1. Edit CSV files locally
 2. Commit changes: `git add data/ && git commit -m "Update project data"`
 3. Push to GitHub: `git push origin main`
-4. Changes will be live in 30-60 seconds
+4. Open the search page or select **Refresh Data**. The timestamp and seven-character revision above the tabs identify the data commit. The footer shows the website deployment time.
+
+Commit related edits together. The site checks the most recent commit that touched `data/` on `main` and reads all seven files from that commit. Changes to other paths do not invalidate the cached files. The current search is repeated when new data passes validation. Searches do not poll GitHub.
+
+If GitHub is unavailable or the new files fail validation, the site displays a warning and keeps the last usable data. Without a saved copy it tries the published GitHub Pages files and labels them as unverified. Check the revision again before relying on time-sensitive results.
+
+Admin downloads check GitHub after password confirmation. ZIP files use a single data revision. If the version check fails, the dashboard offers the published Pages copy with a warning.
+
+The repository is configured in `data-source.js`. Set `REPO` before deploying a fork.
 
 ### Updating AP/AR Rules
 
@@ -175,7 +184,7 @@ Leave the main search box blank to search all assignments, or combine filters wi
 
 ### Regression tests
 
-Run `node --test tests/project-search.test.cjs` with Node.js 20 or later. The tests use synthetic records and require no dependencies.
+Run `node --test tests/*.test.cjs` with Node.js 20 or later. The tests use synthetic records and require no dependencies.
 
 ### Result Display
 
@@ -233,7 +242,7 @@ Typical performance on modern hardware:
 - Check that CSV files are in the `data/` folder
 - Verify that `pm.csv`, `nlm.csv`, `fa.csv`, `rm.csv`, `gst.csv`, `ap.json` and `ar.json` exist under `data/`.
 - Check browser console for errors
-- Try hard refresh: Ctrl+Shift+R (Windows) or Cmd+Shift+R (Mac)
+- Select **Refresh Data**. If a warning appears, check the last data commit and retry when GitHub is available.
 
 ### Search returns no results
 - Check for the number in `pm.csv`, `fa.csv` or `nlm.csv` and review any open filters.
