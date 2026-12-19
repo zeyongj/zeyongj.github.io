@@ -1111,10 +1111,7 @@
       document.getElementById('advancedBtn').addEventListener('click', toggleAdvanced);
       document.getElementById('advancedScope').addEventListener('change', updateAdvancedScope);
       document.getElementById('advancedSearch').addEventListener('input', updateSearchButton);
-      document.getElementById('resetFilters').addEventListener('click', () => {
-        resetFilters();
-        document.getElementById('filterPM').focus({ preventScroll: true });
-      });
+      document.getElementById('resetFilters').addEventListener('click', resetFilters);
       updateAdvancedScope();
 
       document.getElementById('searchBtn').addEventListener('click', performSearch);
