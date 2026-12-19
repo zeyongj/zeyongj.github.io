@@ -808,7 +808,7 @@
             <h3>Advanced Search</h3>
             <button type="button" id="resetFilters">Reset filters</button>
           </div>
-          <p class="filter-hint">Leave the main search box blank to search all projects. Names and assignments come from active projects.</p>
+          <p class="filter-hint">Leave the main search box blank to search all projects. FA searches include assignments without a PM record.</p>
           <div class="filter-grid">
             <div class="form-group">
               <label for="filterPM">PM Name</label>
@@ -885,7 +885,7 @@
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-  <script src="project-search.js"></script>
+  <script src="project-search.js?v=2"></script>
   <script>
     // ═══════════════════════════════════════════════════════════════
     //  DATA & STATE
@@ -1221,11 +1221,15 @@
         const list = document.getElementById(key);
         list.replaceChildren(...strataIndex[key].map(name => new Option(name, name)));
       }
-      strataIndex.projects.forEach((record, proj) => {
-        const num = parseInt(proj);
-        record.ap = findPerson(proj, num, dataCache.ap) || '—';
-        record.ar = findPerson(proj, num, dataCache.ar) || '—';
-      });
+      // Portfolio assignments depend on the number, independently of PM and NLM status.
+      function assignPortfolio(record, proj) {
+        const num = parseInt(proj, 10);
+        const missing = strataIndex.projects.has(proj) ? '—' : '-';
+        record.ap = findPerson(proj, num, dataCache.ap) || missing;
+        record.ar = findPerson(proj, num, dataCache.ar) || missing;
+      }
+      strataIndex.projects.forEach(assignPortfolio);
+      strataIndex.faOnly.forEach(assignPortfolio);
     }
 
     function buildRMIndex() {
@@ -1280,6 +1284,23 @@
       return gstProjects?.has(proj) ? '<span class="gst-badge">GST</span>' : '';
     }
 
+    function renderStrataDetails(record) {
+      const fields = [
+        ['Project Name', record.projectName], ['Strata Plan', record.strataplan],
+        ['AP Name', record.ap], ['AR Name', record.ar],
+        ['FA Name', record.fa], ['PM Name', record.pm]
+      ];
+      return `
+        <div class="result-details">
+          ${fields.map(([label, value]) => `
+            <div class="detail-item">
+              <div class="detail-label">${label}</div>
+              <div class="detail-value">${value || '-'}</div>
+            </div>
+          `).join('')}
+        </div>`;
+    }
+
     function displayResults(results, searchTime, query, nlmProjects = []) {
       document.getElementById('gstWarning').hidden = gstProjects !== null;
       const container = document.getElementById('resultsContainer');
@@ -1310,6 +1331,7 @@
 
       let html = '';
       nlmProjects.forEach(proj => {
+        const assignment = strataIndex.faOnly.get(proj);
         html += `
           <div class="result-card nlm">
             <div class="result-header">
@@ -1322,6 +1344,7 @@
             <div style="color: var(--danger); font-weight: 600; font-size: 18px; margin-bottom: 10px;">
               ⚠️ This project is No Longer Managed by Rancho
             </div>
+            ${assignment ? renderStrataDetails(assignment) : ''}
             <div style="color: #6c757d; margin-top: 10px;">
               <strong>Note:</strong> This project has been transferred to another management company.
               For more information, please check the Project List or contact PM/Admin.
@@ -1335,32 +1358,7 @@
             <div class="project-number">#${r.proj}</div>
             ${gstBadge(r.proj)}
           </div>
-          <div class="result-details">
-            <div class="detail-item">
-              <div class="detail-label">Project Name</div>
-              <div class="detail-value">${r.projectName || '—'}</div>
-            </div>
-            <div class="detail-item">
-              <div class="detail-label">Strata Plan</div>
-              <div class="detail-value">${r.strataplan || '—'}</div>
-            </div>
-            <div class="detail-item">
-              <div class="detail-label">AP Name</div>
-              <div class="detail-value">${r.ap}</div>
-            </div>
-            <div class="detail-item">
-              <div class="detail-label">AR Name</div>
-              <div class="detail-value">${r.ar}</div>
-            </div>
-            <div class="detail-item">
-              <div class="detail-label">FA Name</div>
-              <div class="detail-value">${r.fa || '—'}</div>
-            </div>
-            <div class="detail-item">
-              <div class="detail-label">PM Name</div>
-              <div class="detail-value">${r.pm}</div>
-            </div>
-          </div>
+          ${renderStrataDetails(r)}
         </div>
       `).join('');
 

@@ -37,9 +37,14 @@ const ProjectSearch = (() => {
       if (/\(Junior PM\)/i.test(fullPM)) record.pm = fullPM.replace(/\s+/g, ' ').trim();
     }
 
+    // Keep assignments without a PM row separate so an FA record never
+    // establishes active status or suppresses a valid NLM label.
+    const faOnly = new Map();
     for (const { proj, fa } of faRows) {
-      const record = projects.get(proj);
-      if (!record) continue;
+      if (!projects.has(proj) && !faOnly.has(proj)) {
+        faOnly.set(proj, { proj, pmNames: [], faNames: [], projectNames: [] });
+      }
+      const record = projects.get(proj) || faOnly.get(proj);
       record.fa = fa;
       record.faNames.push(...splitPeople(fa).map(name => name[0].toUpperCase() + name.slice(1)));
     }
@@ -47,10 +52,10 @@ const ProjectSearch = (() => {
     // An NLM row may describe a different project with the same number.
     // Exclude collisions before filtering, so no search mode can revive them.
     const nlm = new Set(nlmNumbers.filter(proj => !projects.has(proj)));
-    const records = [...projects.values()];
+    const records = [...projects.values(), ...faOnly.values()];
     const options = key => [...new Set(records.flatMap(r => r[key]))]
       .sort((a, b) => a.localeCompare(b));
-    return { projects, nlm, pmOptions: options('pmNames'), faOptions: options('faNames') };
+    return { projects, faOnly, nlm, pmOptions: options('pmNames'), faOptions: options('faNames') };
   }
 
   function personFilter(value, options) {
@@ -109,31 +114,41 @@ const ProjectSearch = (() => {
   }
 
   function search(index, { mode = 'simple', query = '', pm = '', fa = '', name = '', status = '' }) {
-    const { projects, nlm, pmOptions, faOptions } = index;
-    const hasDetails = Boolean(pm || fa || name);
-    const nlmProjects = [];
-    let candidates = [];
+    const { projects, faOnly, nlm, pmOptions, faOptions } = index;
+    let keys = [];
     if (query && mode !== 'strata') {
       const numbers = mode === 'multi' ? query.split(',') : [query];
-      for (const number of numbers) {
-        const key = number.trim().slice(0, 4);
-        if (projects.has(key)) candidates.push(projects.get(key));
-        else if (nlm.has(key) && status !== 'no' && !hasDetails) nlmProjects.push(key);
-      }
+      keys = numbers.map(number => number.trim().slice(0, 4));
     } else if (query) {
       const plan = query.toUpperCase().replace(/\s+/g, '');
-      candidates = [...projects.values()].filter(r => r.strataplan.toUpperCase().replace(/\s+/g, '').includes(plan));
-    } else if (status === 'yes' && !hasDetails) {
-      nlmProjects.push(...nlm);
-    } else if (hasDetails || status === 'no') {
-      candidates = [...projects.values()];
+      for (const record of projects.values()) {
+        if (record.strataplan.toUpperCase().replace(/\s+/g, '').includes(plan)) keys.push(record.proj);
+      }
+    } else if (status === 'yes') {
+      keys = nlm;
+    } else if (pm || fa || name || status === 'no') {
+      keys = [...projects.keys(), ...faOnly.keys()];
     }
 
-    if (status === 'yes') return { results: [], nlmProjects };
-    if (!hasDetails) return { results: candidates, nlmProjects };
     const matchPM = personFilter(pm, pmOptions);
     const matchFA = personFilter(fa, faOptions);
-    const filtered = candidates.filter(r => matchPM(r.pmNames) && matchFA(r.faNames));
+    const filtered = [];
+    const nlmProjects = [];
+    for (const key of keys) {
+      // Only numbers absent from PM can be in nlm. An FA match can add
+      // details to an NLM card, but must never create a second card.
+      const active = projects.get(key);
+      if (!active && nlm.has(key)) {
+        if (status !== 'no' && !pm && !name && matchFA(faOnly.get(key)?.faNames || [])) {
+          nlmProjects.push(key);
+        }
+        continue;
+      }
+      const record = active || faOnly.get(key);
+      if (status !== 'yes' && record && matchPM(record.pmNames) && matchFA(record.faNames)) {
+        filtered.push(record);
+      }
+    }
     if (!name) return { results: filtered, nlmProjects };
 
     const term = normalize(name);

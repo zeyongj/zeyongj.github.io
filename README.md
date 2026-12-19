@@ -164,11 +164,13 @@ Exclude: 5250,5275
 
 ### Advanced Search
 
-Leave the main search box blank to search all active assignments, or combine filters with a number, batch or Strata Plan. All supplied criteria must match. Close Advanced Search to ignore the filters or choose **Reset filters** to clear them.
+Leave the main search box blank to search all assignments, or combine filters with a number, batch or Strata Plan. All supplied criteria must match. Close Advanced Search to ignore the filters or choose **Reset filters** to clear them.
 
 - Enter or select a PM or FA. Shared assignments appear under each person. Initials and full names follow the source files, with no inferred mappings. A complete code such as `CS` excludes `CCS`.
 - Enter a partial project name, keywords in any order or an approximate spelling. For example, `confrence plaza` matches `CONFERENCE PLAZA (RESIDENTIAL)`. Exact names rank first.
-- Choose **NLM Only** to list historical numbers or **Exclude NLM** to list active projects. Name and assignment filters apply only to active projects.
+- Choose **NLM Only** to list historical numbers or **Exclude NLM** to hide them. Only numbers from the PM list count toward the active total.
+- Search by number or FA to find assignments missing from the PM list. The card shows the FA and uses the usual portfolio, include and exclude rules for AP and AR. Unavailable details display as `-`. A matching NLM record keeps its warning and badge.
+- Active projects without an FA assignment show `-` in the FA field. Their PM information takes precedence over any NLM row with the same number.
 - The **GST** label reflects list membership independently of management status. It can appear alongside NLM.
 
 ### Regression tests
@@ -234,7 +236,7 @@ Typical performance on modern hardware:
 - Try hard refresh: Ctrl+Shift+R (Windows) or Cmd+Shift+R (Mac)
 
 ### Search returns no results
-- Verify project exists in `pm.csv`
+- Check for the number in `pm.csv`, `fa.csv` or `nlm.csv` and review any open filters.
 - Check that project number is 4 digits
 - Ensure CSV formatting is correct
 
