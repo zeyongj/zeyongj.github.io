@@ -233,7 +233,7 @@ When you need to update CSV files:
 
 3. **Verify the data version**
    - Commit related files together on `main`. Open the site or select **Refresh Data**.
-   - Match the revision above the tabs to the latest commit that changed `data/`.
+   - Check that **Data Updated** shows the time of the latest commit that changed `data/`.
    - A warning means the site is using an earlier version or the published Pages copy. Check the files and try again later.
 
 ### Update AP/AR Rules
@@ -320,7 +320,7 @@ Edit the CSS variables in `index.html` and `admin.html`:
 - Check that project exists in pm.csv
 - Verify CSV formatting (no extra quotes or line breaks)
 - Check browser console for parsing errors
-- Select **Refresh Data** and check the revision above the tabs.
+- Select **Refresh Data** and check the **Data Updated** time above the tabs.
 
 ### Problem: Admin login fails
 

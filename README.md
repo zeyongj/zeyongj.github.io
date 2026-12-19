@@ -135,11 +135,11 @@ Exclude: 5250,5275
 1. Edit CSV files locally
 2. Commit changes: `git add data/ && git commit -m "Update project data"`
 3. Push to GitHub: `git push origin main`
-4. Open the search page or select **Refresh Data**. The timestamp and seven-character revision above the tabs identify the data commit. The footer shows the website deployment time.
+4. Open the search page or select **Refresh Data**. **Data Updated** shows the data commit time. **Website Published** in the footer shows the website deployment time.
 
 Commit related edits together. The site checks the most recent commit that touched `data/` on `main` and reads all seven files from that commit. Changes to other paths do not invalidate the cached files. The current search is repeated when new data passes validation. Searches do not poll GitHub.
 
-If GitHub is unavailable or the new files fail validation, the site displays a warning and keeps the last usable data. Without a saved copy it tries the published GitHub Pages files and labels them as unverified. Check the revision again before relying on time-sensitive results.
+If GitHub is unavailable or the new files fail validation, the site displays a warning and keeps the last usable data. Without a saved copy it tries the published GitHub Pages files and labels them as unverified. Refresh again before relying on time-sensitive results.
 
 Admin downloads check GitHub after password confirmation. ZIP files use a single data revision. If the version check fails, the dashboard offers the published Pages copy with a warning.
 

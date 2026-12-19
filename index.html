@@ -902,7 +902,7 @@
   </div>
 
   <footer>
-    <div class="footer-date" id="lastModified">Website published · Loading...</div>
+    <div class="footer-date" id="lastModified">Website Published · Loading...</div>
     <div>© <span id="currentYear"></span> Zeyong Jin. All Rights Reserved.</div>
   </footer>
 
@@ -1063,15 +1063,15 @@
           dataVersion = version;
           applyData(data);
         }
-        const revision = version.sha && new Date(version.date).toLocaleString('en-US', {
+        const updatedAt = version.date && new Date(version.date).toLocaleString('en-US', {
           year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
-        }) + ' · ' + version.sha.slice(0, 7);
+        });
         status.classList.toggle('warning', Boolean(warning));
         if (warning) {
-          const source = revision ? 'previous data from ' + revision : 'the published GitHub Pages copy';
+          const source = updatedAt ? 'previous data from ' + updatedAt : 'the published GitHub Pages copy';
           status.textContent = warning + ' Showing ' + source + '. Retry later.';
         } else {
-          status.textContent = 'Data updated ' + revision + ' · Checked ' + new Date().toLocaleTimeString('en-US');
+          status.textContent = 'Data Updated ' + updatedAt;
         }
       } catch (error) {
         console.error('Could not load data:', error);
@@ -1608,7 +1608,7 @@
     function updateFooter() {
       const lastMod = new Date(document.lastModified);
       document.getElementById('lastModified').textContent =
-        'Website published · ' + lastMod.toLocaleString('en-US', {
+        'Website Published · ' + lastMod.toLocaleString('en-US', {
           year: 'numeric', month: 'long', day: 'numeric',
           hour: '2-digit', minute: '2-digit'
         });

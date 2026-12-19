@@ -82,7 +82,7 @@ Sign in, select a file or **All data files (.zip)** in **Download Data**, and en
 1. Edit file locally
 2. Upload to GitHub (replace existing)
 3. Commit related changes together on `main`.
-4. Open the site or select **Refresh Data**. Check the timestamp and revision above the project tabs.
+4. Open the site or select **Refresh Data**. Check the **Data Updated** time above the project tabs.
 5. If an update fails, the site identifies the previous data or the published copy. Retry later.
 
 ### Update AP/AR Rules
