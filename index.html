@@ -714,6 +714,25 @@
         align-items: flex-start;
       }
 
+      .data-sync {
+        flex-wrap: nowrap;
+        gap: 8px;
+        font-size: clamp(12px, 3.05vw, 13px);
+      }
+
+      #dataStatus {
+        min-width: 0;
+        letter-spacing: -0.015em;
+        text-wrap: balance;
+      }
+
+      #refreshDataBtn {
+        flex: none;
+        white-space: nowrap;
+        font-size: inherit;
+        padding: 10px 8px;
+      }
+
       .result-details, .filter-grid {
         grid-template-columns: 1fr;
       }
