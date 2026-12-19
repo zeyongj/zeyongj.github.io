@@ -173,7 +173,11 @@ The repository is configured in `data-source.js`. Set `REPO` before deploying a 
 
 ### Advanced Search
 
-Leave the main search box blank to search all assignments, or combine filters with a number, batch or Strata Plan. All supplied criteria must match. Close Advanced Search to ignore the filters or choose **Reset filters** to clear them.
+Select **Advanced Search** beside **Admin Login**. The button turns green and the filters replace the regular search box. Select it again to return. Each view keeps its own input and results for the current page.
+
+**Search in** defaults to **All Strata projects**. A number entered in regular search does not limit advanced results. Choose **Project numbers** for one number or a comma-separated list, or **Strata plan** to narrow the search. All supplied criteria must match.
+
+Select **Search Projects** to apply the filters. Remove a filter above the results to rerun the search without it. **Clear Results** dismisses the advanced results and keeps the form filled in. **Reset filters** clears both the advanced form and its results.
 
 - Enter or select a PM or FA. Shared assignments appear under each person. Initials and full names follow the source files, with no inferred mappings. A complete code such as `CS` excludes `CCS`.
 - Enter a partial project name, keywords in any order or an approximate spelling. For example, `confrence plaza` matches `CONFERENCE PLAZA (RESIDENTIAL)`. Exact names rank first.

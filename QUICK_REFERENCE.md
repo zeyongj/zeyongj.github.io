@@ -45,7 +45,7 @@
 | **Simple** | Single project | `5164` |
 | **Multi-Project** | Multiple (comma-separated) | `5164, 5200, 5300` |
 | **Strata Plan** | By strata number | `BCS1362` |
-| **Advanced Search** | Leave the number blank. Type or choose PM or FA. | `CF` and `Edward` |
+| **Advanced Search** | The button turns green when open. Choose a PM or FA, then click **Search Projects**. Click **Advanced Search** again to return. | `CF` and `Edward` |
 | **Project Name** | Search for words or approximate spelling. | `confrence plaza` |
 
 Project numbers in `pm.csv` take precedence over `nlm.csv`. GST labels come from the `Project` column of `data/gst.csv`.

@@ -194,8 +194,11 @@ git push -u origin main
    - Verify results show
 
 5. **Test Advanced Filters**:
-   - Click "Advanced Search"
-   - Leave the main box empty and search by PM, FA or partial project name
+   - Search for a project number, then select "Advanced Search" beside "Admin Login"
+   - Check that the button turns green and the filters replace the regular tabs and number field
+   - Search all Strata projects by PM, FA or partial name. Verify the previous number does not restrict the results
+   - Use "Search in" to limit the results by number or Strata plan, then remove the limit above the results
+   - Toggle back to verify the original number and results, then reopen Advanced Search to verify its filters
    - Check that a project in `gst.csv` has a GST badge
    - Try NLM filter options
 
