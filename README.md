@@ -8,12 +8,14 @@ A modern, high-performance web application for searching and managing Rancho pro
 - **Simple Search**: Quick lookup by 4-digit project number
 - **Multi-Project Search**: Search multiple projects simultaneously (comma-separated)
 - **Strata Plan Search**: Find projects by strata plan number
-- **Advanced Filters**: Filter by PM name, FA name, or NLM status
+- **Advanced Search** supports PM, FA, approximate project names and management status, with or without a number.
+- **GST** appears on each Strata card whose project number is listed in `data/gst.csv`.
 - **Real-time Statistics**: View total projects, NLM count, and search performance
 - **Responsive Design**: Works seamlessly on desktop, tablet, and mobile devices
 
 ### Admin Dashboard
-- **Secure Login**: Password-protected admin access
+- **Admin login** uses this browser’s stored password.
+- **Download Data** provides any of the seven published files or a ZIP of all seven. Confirm the current admin password for each download.
 - **AP/AR Management**: Add, edit, and delete AP/AR distribution entries
 - **CSV Upload**: Upload PM, NLM, and FA data files
 - **Password Management**: Change admin password from the dashboard
@@ -21,7 +23,7 @@ A modern, high-performance web application for searching and managing Rancho pro
 ## 🚀 Performance
 
 - **Sub-5ms Search**: Optimized in-memory indexing for instant results
-- **Data Caching**: One-time data load with persistent cache
+- **Data caching** keeps Strata data for up to an hour. GST and RM lists reload on each page visit.
 - **Concurrent Users**: Supports multiple simultaneous searches
 - **Lightweight**: No backend required, pure static deployment
 
@@ -30,6 +32,7 @@ A modern, high-performance web application for searching and managing Rancho pro
 ```
 rancho-search/
 ├── index.html          # Main search interface
+├── project-search.js   # Strata indexing and matching
 ├── admin.html          # Admin dashboard
 ├── rancho-logo.png     # Company logo
 ├── README.md           # This file
@@ -37,6 +40,8 @@ rancho-search/
     ├── pm.csv          # Project Manager assignments
     ├── nlm.csv         # No Longer Managed projects list
     ├── fa.csv          # FA assignments
+    ├── rm.csv          # RM files and units
+    ├── gst.csv         # GST project numbers
     ├── ap.json         # AP distribution rules
     └── ar.json         # AR distribution rules
 ```
@@ -49,6 +54,7 @@ Ensure your CSV files are in the correct format:
 
 **pm.csv** - Must include columns:
 - `PROJ #` or `Proj#`: Project number
+- `PROJECT NAME` supplies the name used in Advanced Search.
 - `PM`: Project Manager name
 - `STRATA PLAN` or `STRATA \nPLAN`: Strata plan number
 
@@ -59,9 +65,11 @@ Ensure your CSV files are in the correct format:
 - First column: Project number
 - `FA`: FA name
 
+**gst.csv** has one column headed `Project`. Enter one four-digit project number per row. A missing or invalid file triggers a warning on Strata results. Only update this list from a verified source.
+
 ### 2. Create JSON Files
 
-Create two empty JSON files in the `data/` folder:
+For a new installation without existing assignments, initialize the two JSON files in `data/` as empty arrays. Keep existing AP and AR files when upgrading.
 
 **data/ap.json**:
 ```json
@@ -73,7 +81,7 @@ Create two empty JSON files in the `data/` folder:
 []
 ```
 
-You can populate these later via the admin dashboard.
+Dashboard edits remain in the current browser. Publish changes in the repository to update the search page.
 
 ### 3. Deploy to GitHub Pages
 
@@ -133,7 +141,7 @@ Exclude: 5250,5275
 1. Go to admin dashboard
 2. Make changes to AP/AR lists
 3. Changes are saved automatically in browser localStorage
-4. To persist across devices, export data and update `ap.json` and `ar.json`
+4. To share changes, update `data/ap.json` and `data/ar.json` in the repository. Download Data retrieves published files and excludes local drafts.
 
 ## 🎨 Features Breakdown
 
@@ -142,7 +150,7 @@ Exclude: 5250,5275
 1. **Simple Search**
    - Enter a single 4-digit project number
    - Instant results with all project details
-   - Shows NLM status prominently
+   - A number found in `pm.csv` is active. Only numbers absent from that file get an NLM lookup. The NLM count excludes collisions and duplicates.
 
 2. **Multi-Project**
    - Search multiple projects at once
@@ -154,11 +162,18 @@ Exclude: 5250,5275
    - Case-insensitive partial matching
    - Returns all matching projects
 
-### Advanced Filters
+### Advanced Search
 
-- **PM Name**: Filter results by Project Manager
-- **FA Name**: Filter results by FA
-- **NLM Status**: Show only NLM, exclude NLM, or show all
+Leave the main search box blank to search all active assignments, or combine filters with a number, batch or Strata Plan. All supplied criteria must match. Close Advanced Search to ignore the filters or choose **Reset filters** to clear them.
+
+- Enter or select a PM or FA. Shared assignments appear under each person. Initials and full names follow the source files, with no inferred mappings. A complete code such as `CS` excludes `CCS`.
+- Enter a partial project name, keywords in any order or an approximate spelling. For example, `confrence plaza` matches `CONFERENCE PLAZA (RESIDENTIAL)`. Exact names rank first.
+- Choose **NLM Only** to list historical numbers or **Exclude NLM** to list active projects. Name and assignment filters apply only to active projects.
+- The **GST** label reflects list membership independently of management status. It can appear alongside NLM.
+
+### Regression tests
+
+Run `node --test tests/project-search.test.cjs` with Node.js 20 or later. The tests use synthetic records and require no dependencies.
 
 ### Result Display
 
@@ -177,7 +192,7 @@ Each result shows:
 - No server-side authentication required
 - Change default password immediately
 - AP/AR data is stored client-side
-- CSV files are publicly accessible (by design)
+- Download confirmation helps prevent unintended exports on a logged-in device. The published CSV and JSON files remain public on GitHub Pages.
 
 ## 🌐 Browser Support
 
@@ -214,7 +229,7 @@ Typical performance on modern hardware:
 
 ### Data not loading
 - Check that CSV files are in the `data/` folder
-- Verify file names are exactly: `pm.csv`, `nlm.csv`, `fa.csv`
+- Verify that `pm.csv`, `nlm.csv`, `fa.csv`, `rm.csv`, `gst.csv`, `ap.json` and `ar.json` exist under `data/`.
 - Check browser console for errors
 - Try hard refresh: Ctrl+Shift+R (Windows) or Cmd+Shift+R (Mac)
 
@@ -255,6 +270,7 @@ Potential features for future versions:
 
 Built with:
 - [PapaParse](https://www.papaparse.com/) - CSV parsing
+- [fflate](https://github.com/101arrowz/fflate) builds ZIP downloads in the browser.
 - Pure vanilla JavaScript - No frameworks
 - GitHub Pages - Free hosting
 

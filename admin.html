@@ -123,6 +123,38 @@
       background: var(--border);
     }
 
+    #downloadDialog {
+      margin: auto;
+      width: min(420px, 92vw);
+      border: none;
+    }
+
+    #downloadDialog::backdrop {
+      background: rgba(18, 37, 63, 0.55);
+    }
+
+    .download-note {
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 15px;
+      color: #495766;
+    }
+
+    .download-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .download-actions button:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    #downloadError {
+      color: #a91e2c;
+      font-size: 14px;
+    }
+
     .btn-success {
       background: var(--success);
       color: white;
@@ -274,6 +306,34 @@
 
       <div class="section-divider"></div>
 
+      <h3 style="color: var(--primary); margin-bottom: 10px;">📥 Download Data</h3>
+      <p class="download-note">Download the published files from <code>data/</code>. Uploads and edits saved only in this browser are excluded.</p>
+      <div class="form-group">
+        <label for="downloadFile">Data file</label>
+        <select id="downloadFile">
+          <option value="all">All data files (.zip)</option>
+        </select>
+        <button id="downloadBtn" class="btn btn-primary" aria-haspopup="dialog">Download Data</button>
+      </div>
+
+      <dialog id="downloadDialog" class="admin-box" aria-labelledby="downloadTitle">
+        <form id="downloadForm">
+          <h2 id="downloadTitle">Confirm download</h2>
+          <p class="download-note">Enter the current admin password for this browser to download <strong id="downloadTarget"></strong>.</p>
+          <div class="form-group">
+            <label for="downloadPassword">Admin password</label>
+            <input id="downloadPassword" type="password" required autofocus autocomplete="off">
+          </div>
+          <p id="downloadError" role="alert"></p>
+          <div class="download-actions">
+            <button type="button" id="cancelDownloadBtn" class="btn btn-secondary">Cancel</button>
+            <button type="submit" id="confirmDownloadBtn" class="btn btn-primary">Download</button>
+          </div>
+        </form>
+      </dialog>
+
+      <div class="section-divider"></div>
+
       <div class="form-group">
         <label>🔑 Change Password</label>
         <input id="newPassword" type="password" placeholder="Enter new password">
@@ -315,12 +375,15 @@
     </div>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"
+          integrity="sha384-DT0Ls0mO7JmjTnT+oBuMhEJzYJO1zUqzuuMXNdnOmOQRIpN2BgSjvBV/j50NngIT"
+          crossorigin="anonymous"></script>
   <script>
     const USERNAME = 'Rancho';
     const PWD_KEY = 'rz_admin_pwd';
     const AP_KEY = 'rz_ap_data';
     const AR_KEY = 'rz_ar_data';
+    const DATA_FILES = ['pm.csv', 'nlm.csv', 'fa.csv', 'rm.csv', 'gst.csv', 'ap.json', 'ar.json'];
 
     // Initialize default password
     if (!localStorage.getItem(PWD_KEY)) {
@@ -346,6 +409,14 @@
     const nlmFile = document.getElementById('nlmFile');
     const faFile = document.getElementById('faFile');
     const uploadBtn = document.getElementById('uploadBtn');
+    const downloadFile = document.getElementById('downloadFile');
+    const downloadDialog = document.getElementById('downloadDialog');
+    const downloadPassword = document.getElementById('downloadPassword');
+    const downloadError = document.getElementById('downloadError');
+    const confirmDownloadBtn = document.getElementById('confirmDownloadBtn');
+    let activeDownload = null;
+
+    DATA_FILES.forEach(name => downloadFile.add(new Option(name, name)));
 
     // Event Listeners
     loginForm.addEventListener('submit', handleLogin);
@@ -354,9 +425,21 @@
     addApBtn.addEventListener('click', () => addEntry('ap'));
     addArBtn.addEventListener('click', () => addEntry('ar'));
     uploadBtn.addEventListener('click', handleUpload);
+    document.getElementById('downloadBtn').addEventListener('click', () => {
+      document.getElementById('downloadTarget').textContent = downloadFile.selectedOptions[0].textContent;
+      downloadPassword.value = '';
+      downloadError.textContent = '';
+      downloadDialog.showModal();
+    });
+    document.getElementById('downloadForm').addEventListener('submit', handleDownload);
+    document.getElementById('cancelDownloadBtn').addEventListener('click', () => downloadDialog.close());
+    downloadDialog.addEventListener('close', () => {
+      downloadPassword.value = '';
+      activeDownload?.abort();
+    });
 
     // Check if already logged in
-    if (sessionStorage.getItem('admin_logged_in')) {
+    if (sessionStorage.getItem('admin_logged_in') === 'true') {
       showDashboard();
     }
 
@@ -368,6 +451,7 @@
       const storedPassword = localStorage.getItem(PWD_KEY);
 
       if (username === USERNAME && password === storedPassword) {
+        passwordInput.value = '';
         sessionStorage.setItem('admin_logged_in', 'true');
         showDashboard();
       } else {
@@ -384,8 +468,72 @@
     }
 
     function handleLogout() {
+      activeDownload?.abort();
       sessionStorage.removeItem('admin_logged_in');
       location.reload();
+    }
+
+    // A local confirmation for each export. Published files remain public on GitHub Pages.
+    function canDownload(password) {
+      return sessionStorage.getItem('admin_logged_in') === 'true' &&
+        password !== '' && password === localStorage.getItem(PWD_KEY);
+    }
+
+    async function fetchDataFile(name, signal) {
+      const response = await fetch('data/' + name, { cache: 'no-store', signal });
+      if (!response.ok || response.headers.get('content-type')?.includes('text/html')) {
+        throw new Error(`Could not download ${name}. Please try again.`);
+      }
+      return [name, new Uint8Array(await response.arrayBuffer())];
+    }
+
+    async function handleDownload(event) {
+      event.preventDefault();
+      if (activeDownload || !downloadDialog.open) return;
+      const password = downloadPassword.value;
+      downloadPassword.value = '';
+      if (!canDownload(password)) {
+        downloadError.textContent = 'Password check failed. Please try again or log in again.';
+        downloadPassword.focus();
+        return;
+      }
+
+      const selection = downloadFile.value;
+      const all = selection === 'all';
+      const files = all ? DATA_FILES : DATA_FILES.filter(name => name === selection);
+      if (!files.length) return;
+      const controller = new AbortController();
+      activeDownload = controller;
+      downloadError.textContent = '';
+      downloadPassword.disabled = confirmDownloadBtn.disabled = true;
+      confirmDownloadBtn.textContent = 'Preparing…';
+      try {
+        if (all && !window.fflate) {
+          throw new Error('ZIP support is unavailable. Reload the page or select a single file.');
+        }
+        const entries = await Promise.all(files.map(name => fetchDataFile(name, controller.signal)));
+        if (controller.signal.aborted || !downloadDialog.open) return;
+        if (!canDownload(password)) throw new Error('Your login or password changed. Please log in again.');
+
+        const bytes = all ? fflate.zipSync(Object.fromEntries(entries)) : entries[0][1];
+        const type = all ? 'application/zip' : selection.endsWith('.csv') ? 'text/csv' : 'application/json';
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([bytes], { type }));
+        link.download = all ? 'project-data.zip' : selection;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        downloadDialog.close();
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          controller.abort();
+          downloadError.textContent = error.message;
+        }
+      } finally {
+        activeDownload = null;
+        downloadPassword.disabled = confirmDownloadBtn.disabled = false;
+        confirmDownloadBtn.textContent = 'Download';
+        if (downloadDialog.open) downloadPassword.focus();
+      }
     }
 
     function handlePasswordChange() {

@@ -22,14 +22,17 @@
 
 ```
 ✅ index.html
+✅ project-search.js
 ✅ admin.html
 ✅ rancho-logo.png
 ✅ README.md
 ✅ data/pm.csv
 ✅ data/nlm.csv
 ✅ data/fa.csv
-✅ data/ap.json (empty: [])
-✅ data/ar.json (empty: [])
+✅ data/rm.csv
+✅ data/gst.csv
+✅ data/ap.json
+✅ data/ar.json
 ```
 
 ---
@@ -41,6 +44,14 @@
 | **Simple** | Single project | `5164` |
 | **Multi-Project** | Multiple (comma-separated) | `5164, 5200, 5300` |
 | **Strata Plan** | By strata number | `BCS1362` |
+| **Advanced Search** | Leave the number blank. Type or choose PM or FA. | `CF` and `Edward` |
+| **Project Name** | Search for words or approximate spelling. | `confrence plaza` |
+
+Project numbers in `pm.csv` take precedence over `nlm.csv`. GST labels come from the `Project` column of `data/gst.csv`.
+
+### Download published data
+
+Sign in, select a file or **All data files (.zip)** in **Download Data**, and enter the current password again. The download excludes local edits. Confirmation is local to the dashboard. The files remain publicly accessible.
 
 ---
 

@@ -3,7 +3,7 @@
 ## 📋 Pre-Deployment Checklist
 
 - [ ] All code files downloaded
-- [ ] CSV files prepared (pm.csv, nlm.csv, fa.csv)
+- [ ] CSV files prepared (pm.csv, nlm.csv, fa.csv, rm.csv, gst.csv)
 - [ ] GitHub account ready
 - [ ] Logo file (rancho-logo.png) available
 
@@ -12,6 +12,7 @@
 ```
 your-repository/
 ├── index.html              ← Main search page
+├── project-search.js       ← Strata search logic
 ├── admin.html              ← Admin dashboard
 ├── rancho-logo.png         ← Your company logo
 ├── README.md               ← Documentation
@@ -19,8 +20,10 @@ your-repository/
     ├── pm.csv              ← Rename from pm.txt
     ├── nlm.csv             ← Rename from nlm.txt
     ├── fa.csv              ← Rename from fa.txt
-    ├── ap.json             ← Empty array: []
-    └── ar.json             ← Empty array: []
+    ├── rm.csv              ← RM file and unit list
+    ├── gst.csv             ← One Project column with four-digit numbers
+    ├── ap.json             ← Published AP assignments
+    └── ar.json             ← Published AR assignments
 ```
 
 ## 🔄 Step 1: Prepare Your Files
@@ -33,7 +36,7 @@ your-repository/
 
 ### 1.2 Create JSON Files
 
-Create two new files:
+Only initialize these files for a new installation. Preserve the existing assignment files when upgrading.
 
 **data/ap.json**:
 ```json
@@ -51,6 +54,7 @@ Create a folder locally with this structure:
 ```
 rancho-project/
 ├── index.html
+├── project-search.js
 ├── admin.html
 ├── rancho-logo.png
 ├── README.md
@@ -58,6 +62,8 @@ rancho-project/
     ├── pm.csv
     ├── nlm.csv
     ├── fa.csv
+    ├── rm.csv
+    ├── gst.csv
     ├── ap.json
     └── ar.json
 ```
@@ -187,7 +193,8 @@ git push -u origin main
 
 5. **Test Advanced Filters**:
    - Click "Advanced Search"
-   - Try filtering by PM name
+   - Leave the main box empty and search by PM, FA or partial project name
+   - Check that a project in `gst.csv` has a GST badge
    - Try NLM filter options
 
 6. **Test NLM Display**:
@@ -301,7 +308,7 @@ Edit the CSS variables in `index.html` and `admin.html`:
 **Solution**:
 - Check browser console for errors (F12)
 - Verify CSV files are in `data/` folder
-- Check file names are exactly: `pm.csv`, `nlm.csv`, `fa.csv`
+- Check that `pm.csv`, `nlm.csv`, `fa.csv`, `rm.csv` and `gst.csv` are present
 - Verify files have proper headers
 
 ### Problem: Search returns no results
