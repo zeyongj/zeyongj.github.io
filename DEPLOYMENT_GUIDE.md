@@ -13,6 +13,7 @@
 your-repository/
 ├── index.html              ← Main search page
 ├── project-search.js       ← Strata search logic
+├── advanced-search.js      ← Advanced Search controls
 ├── data-source.js          ← Shared data loader
 ├── admin.html              ← Admin dashboard
 ├── theme.js                ← Theme preference for both pages
@@ -58,6 +59,7 @@ Create a folder locally with this structure:
 rancho-project/
 ├── index.html
 ├── project-search.js
+├── advanced-search.js
 ├── data-source.js
 ├── admin.html
 ├── theme.js
@@ -200,8 +202,9 @@ git push -u origin main
 5. **Test Advanced Filters**:
    - Search for a project number, then select "Advanced Search" beside "Admin Login"
    - Check that the button turns green and the filters replace the regular tabs and number field
-   - Search all Strata projects by PM, FA or partial name. Verify the previous number does not restrict the results
-   - Use "Search in" to limit the results by number or Strata plan, then remove the limit above the results
+   - Search all Strata projects by PM, FA, AP, AR or partial project name. Verify the previous number does not restrict the results
+   - Select two names in a role and test its AND and OR choices. Add another role and change "Match across roles".
+   - Enter both project numbers and a Strata Plan, then remove one filter above the results
    - Toggle back to verify the original number and results, then reopen Advanced Search to verify its filters
    - Check that a project in `gst.csv` has a GST badge
    - Try NLM filter options

@@ -94,15 +94,17 @@
   border-color: var(--primary);
   box-shadow: 0 0 0 3px #75a6fa2b;
 }
+[data-theme="dark"] .person-entry:not(:focus-within) { border-color: #465a74; }
+[data-theme="dark"] .person-entry input:focus { box-shadow: none; }
 [data-theme="dark"] .search-input.rm-input:focus { border-color: var(--rm-accent); box-shadow: 0 0 0 3px #b197ff33; }
 [data-theme="dark"] :is(button, a):focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 [data-theme="dark"] .top-tab:focus-visible { outline-offset: -3px; }
-[data-theme="dark"] :is(#advancedScope, .filter-chip) {
+[data-theme="dark"] .filter-chip {
   color: #b2d3ff;
   background: #203554;
   border-color: #395379;
 }
-[data-theme="dark"] :is(#advancedScope, .filter-chip):hover { background: #2b4670; }
+[data-theme="dark"] .filter-chip:hover { background: #2b4670; }
 [data-theme="dark"] .result-card { background: #1b283a; }
 [data-theme="dark"] .result-card.nlm { background: #30212d; border-color: #5b3645; border-left-color: #f58290; }
 [data-theme="dark"] .result-card.nlm:hover { border-color: var(--danger); }

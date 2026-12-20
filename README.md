@@ -9,7 +9,7 @@ A modern, high-performance web application for searching and managing Rancho pro
 - **Simple Search**: Quick lookup by 4-digit project number
 - **Multi-Project Search**: Search multiple projects simultaneously (comma-separated)
 - **Strata Plan Search**: Find projects by strata plan number
-- **Advanced Search** supports PM, FA, approximate project names and management status, with or without a number.
+- **Advanced Search** supports multiple PM, FA, AP and AR names, project numbers, a Strata Plan, approximate project names and management status.
 - **GST** appears on each Strata card whose project number is listed in `data/gst.csv`.
 - **Real-time Statistics**: View total projects, NLM count, and search performance
 - **Responsive Design**: Works seamlessly on desktop, tablet, and mobile devices
@@ -34,6 +34,7 @@ A modern, high-performance web application for searching and managing Rancho pro
 rancho-search/
 ├── index.html          # Main search interface
 ├── project-search.js   # Strata indexing and matching
+├── advanced-search.js  # People pickers, AND/OR controls and applied filters
 ├── data-source.js      # GitHub revision checks, data loading and fallback
 ├── admin.html          # Admin dashboard
 ├── theme.js            # Shared browser preference
@@ -178,14 +179,20 @@ The repository is configured in `data-source.js`. Set `REPO` before deploying a 
 
 Select **Advanced Search** beside **Admin Login**. The button turns green and the filters replace the regular search box. Select it again to return. Each view keeps its own input and results for the current page.
 
-**Search in** defaults to **All Strata projects**. A number entered in regular search does not limit advanced results. Choose **Project numbers** for one number or a comma-separated list, or **Strata plan** to narrow the search. All supplied criteria must match.
+Enter one project number or a comma-separated list in **Project Numbers**. **Strata Plan** accepts a partial plan and ignores spaces and capitalization. Both fields are optional. Every project must meet all supplied project conditions, including the name and management status, regardless of the people settings.
+
+1. Type a name, enter names separated by commas or select several names from a list. Choose **Done** to close the list. The arrow opens it without typing. You can also use the up and down keys, Enter to select a highlighted name and Escape to close the list.
+2. When a role contains two or more names, choose **OR** (any, the default) or **AND** (all must share the project) beside that role. Each of PM, FA, AP and AR has its own setting.
+3. Use **Match across roles** to require **AND** (all filled roles, the default) or **OR** (any filled role). Empty roles are ignored.
+
+For example, select Anura and Edward under FA with **OR**, enter Jason Jin under AP and leave the cross-role setting on **AND**. The result includes Jason Jin’s projects with either FA. Adding `LMS2371` narrows that set to projects with a matching plan.
 
 Select **Search Projects** to apply the filters. Remove a filter above the results to rerun the search without it. **Clear Results** dismisses the advanced results and keeps the form filled in. **Reset filters** clears both the advanced form and its results.
 
-- Enter or select a PM or FA. Shared assignments appear under each person. Initials and full names follow the source files, with no inferred mappings. A complete code such as `CS` excludes `CCS`.
+- Shared assignments appear under each person. AP and AR use the same assignments as the cards, including portfolio exceptions. Initials and full names follow the source files, with no inferred mappings. A complete code such as `CS` excludes `CCS`.
 - Enter a partial project name, keywords in any order or an approximate spelling. For example, `confrence plaza` matches `CONFERENCE PLAZA (RESIDENTIAL)`. Exact names rank first.
 - Choose **NLM Only** to list historical numbers or **Exclude NLM** to hide them. Only numbers from the PM list count toward the active total.
-- Search by number or FA to find assignments missing from the PM list. The card shows the FA and uses the usual portfolio, include and exclude rules for AP and AR. Unavailable details display as `-`. A matching NLM record keeps its warning and badge.
+- Search by number, FA, AP or AR to find assignments missing from the PM list. The card shows the FA and uses the usual portfolio, include and exclude rules for AP and AR. Unavailable details display as `-`. A matching NLM record keeps its warning and badge.
 - Active projects without an FA assignment show `-` in the FA field. Their PM information takes precedence over any NLM row with the same number.
 - The **GST** label reflects list membership independently of management status. It can appear alongside NLM.
 

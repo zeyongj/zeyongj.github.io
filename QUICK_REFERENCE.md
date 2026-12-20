@@ -23,6 +23,7 @@
 ```
 ✅ index.html
 ✅ project-search.js
+✅ advanced-search.js
 ✅ data-source.js
 ✅ admin.html
 ✅ theme.js
@@ -47,7 +48,7 @@
 | **Simple** | Single project | `5164` |
 | **Multi-Project** | Multiple (comma-separated) | `5164, 5200, 5300` |
 | **Strata Plan** | By strata number | `BCS1362` |
-| **Advanced Search** | The button turns green when open. Choose a PM or FA, then click **Search Projects**. Click **Advanced Search** again to return. | `CF` and `Edward` |
+| **Advanced Search** | Select multiple PM, FA, AP or AR names. Choose AND or OR within each role and across roles. Project numbers, plan, name and status always narrow the results. | FA `Anura` OR `Edward`, combined with AP `Jason Jin` using AND |
 | **Project Name** | Search for words or approximate spelling. | `confrence plaza` |
 
 Project numbers in `pm.csv` take precedence over `nlm.csv`. GST labels come from the `Project` column of `data/gst.csv`.

@@ -10,7 +10,31 @@ const ProjectSearch = (() => {
       .filter(part => part && !/\badmin\b/i.test(part));
   }
 
-  function buildIndex(pmRows, faRows, nlmNumbers) {
+  const roles = ['pm', 'fa', 'ap', 'ar'];
+
+  // Follow the same rule order for result cards and searchable names.
+  function portfolioAssignment(rules) {
+    const numbers = field => new Set((field || '').split(',').map(s => s.trim()).filter(Boolean));
+    const portfolios = rules.map(rule => {
+      const range = (rule.Portfolio || '').trim();
+      const [start, end] = range.endsWith('+') ? [parseInt(range, 10), Infinity]
+        : range.includes('-') ? range.split('-').map(Number) : [];
+      return { name: rule.Name, start, end, include: numbers(rule.Include), exclude: numbers(rule.Exclude) };
+    });
+    return key => {
+      const num = parseInt(key, 10);
+      return portfolios.find(p => p.include.has(key) ||
+        (num >= p.start && num <= p.end && !p.exclude.has(key)))?.name;
+    };
+  }
+
+  function portfolioNames(value) {
+    // Keep the original display label on the card, including any "(FA)" suffix.
+    return value.replace(/\(FA\)/gi, '').split(/[\/\r\n]+/).map(s => s.trim())
+      .filter(s => s && s !== '-' && s !== '—');
+  }
+
+  function buildIndex(pmRows, faRows, nlmNumbers, apRules = [], arRules = []) {
     const projects = new Map();
     for (const row of pmRows) {
       const { proj, pm, strataplan, projectName } = row;
@@ -53,20 +77,52 @@ const ProjectSearch = (() => {
     // Exclude collisions before filtering, so no search mode can revive them.
     const nlm = new Set(nlmNumbers.filter(proj => !projects.has(proj)));
     const records = [...projects.values(), ...faOnly.values()];
-    const options = key => [...new Set(records.flatMap(r => r[key]))]
-      .sort((a, b) => a.localeCompare(b));
-    return { projects, faOnly, nlm, pmOptions: options('pmNames'), faOptions: options('faNames') };
+    const findAP = portfolioAssignment(apRules);
+    const findAR = portfolioAssignment(arRules);
+    for (const record of records) {
+      const missing = projects.has(record.proj) ? '—' : '-';
+      record.ap = findAP(record.proj) || missing;
+      record.ar = findAR(record.proj) || missing;
+      record.apNames = portfolioNames(record.ap);
+      record.arNames = portfolioNames(record.ar);
+    }
+    const index = { projects, faOnly, nlm };
+    for (const role of roles) {
+      index[role + 'Options'] = [...new Set(records.flatMap(r => r[role + 'Names']))]
+        .sort((a, b) => a.localeCompare(b));
+    }
+    return index;
   }
 
   function personFilter(value, options) {
-    if (!value) return () => true;
     const query = value.trim().toLowerCase();
+    if (!query) return () => false;
     if (query.includes('/')) return names => names.join('/').toLowerCase().includes(query);
     // A complete choice such as CS must not also match CCS.
     const exact = options.some(name => name.toLowerCase() === query);
     return names => names.some(name => exact
       ? name.toLowerCase() === query
       : name.toLowerCase().includes(query));
+  }
+
+  // Ignore empty roles even for OR. Project constraints never participate in this union.
+  function roleFilters(index, criteria) {
+    const filters = [];
+    for (const role of roles) {
+      const value = criteria[role];
+      const names = (Array.isArray(value) ? value : [value]).filter(s => s?.trim());
+      if (!names.length) continue;
+      const tests = names.map(name => personFilter(
+        role === 'ap' || role === 'ar' ? name.replace(/\(FA\)/gi, '') : name,
+        index[role + 'Options']
+      ));
+      const all = criteria.within?.[role] === 'and';
+      filters.push(record => {
+        const assigned = record[role + 'Names'];
+        return all ? tests.every(test => test(assigned)) : tests.some(test => test(assigned));
+      });
+    }
+    return filters;
   }
 
   function normalize(text) {
@@ -113,39 +169,41 @@ const ProjectSearch = (() => {
     return score;
   }
 
-  function search(index, { mode = 'simple', query = '', pm = '', fa = '', name = '', status = '' }) {
-    const { projects, faOnly, nlm, pmOptions, faOptions } = index;
+  function search(index, criteria) {
+    const { projects, faOnly, nlm } = index;
+    const { mode = 'simple', query = '', name = '', status = '', across = 'and' } = criteria;
+    const filters = roleFilters(index, criteria);
+    const plan = (mode === 'strata' ? query : criteria.plan || '').toUpperCase().replace(/\s+/g, '');
     let keys = [];
-    if (query && mode !== 'strata') {
+    if (query && mode === 'advanced') {
+      // Multiple entries may refer to the same project (e.g. 5228 and 5228-10).
+      keys = new Set(query.split(/[,，;；\s]+/).map(number => number.slice(0, 4)));
+    } else if (query && mode !== 'strata') {
       const numbers = mode === 'multi' ? query.split(',') : [query];
       keys = numbers.map(number => number.trim().slice(0, 4));
-    } else if (query) {
-      const plan = query.toUpperCase().replace(/\s+/g, '');
-      for (const record of projects.values()) {
-        if (record.strataplan.toUpperCase().replace(/\s+/g, '').includes(plan)) keys.push(record.proj);
-      }
     } else if (status === 'yes') {
       keys = nlm;
-    } else if (pm || fa || name || status === 'no') {
+    } else if (plan || filters.length || name || status === 'no') {
       keys = [...projects.keys(), ...faOnly.keys()];
     }
 
-    const matchPM = personFilter(pm, pmOptions);
-    const matchFA = personFilter(fa, faOptions);
     const filtered = [];
     const nlmProjects = [];
     for (const key of keys) {
-      // Only numbers absent from PM can be in nlm. An FA match can add
-      // details to an NLM card, but must never create a second card.
-      const active = projects.get(key);
-      if (!active && nlm.has(key)) {
-        if (status !== 'no' && !pm && !name && matchFA(faOnly.get(key)?.faNames || [])) {
-          nlmProjects.push(key);
-        }
-        continue;
+      const record = projects.get(key) || faOnly.get(key);
+      const historical = nlm.has(key);
+      if (!record && !historical) continue;
+      if ((status === 'yes' && !historical) || (status === 'no' && historical)) continue;
+      if (plan && !record?.strataplan?.toUpperCase().replace(/\s+/g, '').includes(plan)) continue;
+      if (filters.length) {
+        if (!record) continue;
+        const matches = test => test(record);
+        if (across === 'or' ? !filters.some(matches) : !filters.every(matches)) continue;
       }
-      const record = active || faOnly.get(key);
-      if (status !== 'yes' && record && matchPM(record.pmNames) && matchFA(record.faNames)) {
+      // A historical card can carry FA/AP/AR details, but has no project name.
+      if (historical) {
+        if (!name) nlmProjects.push(key);
+      } else {
         filtered.push(record);
       }
     }
@@ -169,7 +227,7 @@ const ProjectSearch = (() => {
     return { results: matches, nlmProjects };
   }
 
-  return { buildIndex, search };
+  return { roles, buildIndex, search };
 })();
 
 if (typeof module !== 'undefined') module.exports = ProjectSearch;

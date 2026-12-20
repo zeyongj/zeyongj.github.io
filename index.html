@@ -346,28 +346,46 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 10px;
       font-size: 14px;
       font-weight: 600;
       color: #232f3e;
     }
 
-    .filter-scope {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+    .filter-heading h2 { font-size: 16px; font-weight: 600; }
+    .people-heading {
+      padding-top: 16px;
+      margin-top: 4px;
+      border-top: 1px solid var(--border);
+      margin-bottom: 10px;
     }
 
-    #advancedScope {
-      font: inherit;
-      color: var(--primary);
-      background: #f1f6fc;
-      border: 1px solid #d8e4f6;
+    .match-logic:not([hidden]) {
+      display: inline-flex;
+      flex-shrink: 0;
+      padding: 3px;
       border-radius: 9px;
-      padding: 5px 10px;
-      min-height: 36px;
+      background: var(--light);
+      border: 1px solid var(--border);
+    }
+    .match-logic label { position: relative; }
+    .match-logic input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
       cursor: pointer;
     }
+    .match-logic span {
+      display: block;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--muted, #526071);
+    }
+    .match-logic input:checked + span { background: var(--action, var(--primary)); color: white; }
+    .match-logic input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
 
     .filter-heading button {
       color: var(--primary);
@@ -401,6 +419,23 @@
 
     .filter-chip:hover { background: #dceafb; }
 
+    .applied-people, .applied-role {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted, #526071);
+      font-weight: 600;
+      max-width: 100%;
+    }
+    .applied-people { flex-basis: 100%; }
+    .applied-role:has(button + button) {
+      padding: 3px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+    }
+
     .filter-hint {
       color: #526071;
       font-size: 14px;
@@ -414,12 +449,12 @@
       column-gap: 22px;
     }
 
-    .form-group {
+    .person-field, .form-group {
       margin-bottom: 16px;
       min-width: 0;
     }
 
-    .form-group label {
+    .person-heading, .form-group label {
       display: block;
       font-weight: 600;
       margin-bottom: 6px;
@@ -430,8 +465,7 @@
 
     .form-group small { font-size: 13px; font-weight: 400; color: #526071; }
 
-    .form-group input,
-    .form-group select {
+    .person-entry, .form-group input, .form-group select {
       width: 100%;
       height: 45px;
       padding: 10px 12px;
@@ -442,7 +476,116 @@
       font: inherit;
     }
 
-    .form-group input::placeholder { color: #687583; font-size: 15px; }
+    #advancedSearch input::placeholder { color: var(--muted, #687583); font-size: 15px; }
+    .person-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 30px;
+      color: var(--dark);
+    }
+    .person-heading .match-logic { padding: 2px; }
+    .person-heading .match-logic span { padding: 4px 9px; font-size: 12px; }
+    .person-picker { position: relative; }
+    .person-entry {
+      position: relative;
+      min-height: 45px;
+      height: auto;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 5px 50px 5px 8px;
+      background: var(--field, white);
+      color: var(--dark);
+      cursor: text;
+    }
+    .list-toggle {
+      position: absolute;
+      right: 0;
+      top: 0;
+      height: 100%;
+      width: 48px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--primary);
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .list-toggle[aria-expanded="false"]::after {
+      display: inline-block;
+      margin: 0 0 3px 8px;
+      width: 7px;
+      height: 7px;
+      content: "";
+      border: solid var(--muted, #526071);
+      border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg);
+      cursor: pointer;
+    }
+    .person-entry:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(75, 137, 215, .17);
+    }
+    .person-entry input {
+      font: inherit;
+      flex: 1 1 86px;
+      width: 0;
+      min-width: 0;
+      height: 32px;
+      padding-left: 4px;
+      border: 0;
+      outline: none;
+      background: none;
+      color: inherit;
+      caret-color: var(--primary);
+    }
+    .person-entry .filter-chip { padding: 7px 10px; max-width: 100%; }
+    .person-options {
+      position: absolute;
+      width: 100%;
+      top: calc(100% + 5px);
+      z-index: 1;
+      padding: 4px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      background: var(--surface, white);
+      color: var(--dark);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px var(--shadow);
+    }
+    .person-options.above { top: auto; bottom: calc(100% + 5px); }
+    .person-options [role=option] {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      font-size: 15px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .person-options [role=option]::before {
+      content: "";
+      width: 16px;
+      height: 16px;
+      flex: none;
+      border-radius: 4px;
+      border: 1px solid var(--muted, #abbacc);
+      text-align: center;
+      font: bold 13px/16px system-ui;
+    }
+    .person-options [aria-selected=true] { color: var(--primary); font-weight: 600; }
+    .person-options [aria-selected=true]::before {
+      content: "✓";
+      color: white;
+      background: var(--action, var(--primary));
+      border-color: transparent;
+    }
+    .person-options [role=option]:is(:hover, .highlighted) { background: var(--light); }
+
     #advancedSearch:not([hidden]) + #searchBtn {
       min-height: 45px;
       margin-top: 4px;
@@ -863,24 +1006,21 @@
     }
 
     @media (max-width: 430px) {
-      .filter-scope label {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-      }
-
       .filter-heading { gap: 6px; }
-      #advancedScope, .filter-heading button { font-size: 13px; }
-      #advancedScope { padding: 5px; }
+      .filter-heading h2 { font-size: 15px; }
+      .filter-heading button { font-size: 13px; }
+      .people-heading .match-logic span { padding: 7px; font-size: 12px; }
+      .person-options [role=option] { min-height: 44px; }
+      .form-group, .person-field { margin-bottom: 12px; }
     }
 
     @media (max-width: 374px) {
       .btn-group .btn { padding-inline: 10px; font-size: 13px; }
+      .people-heading .match-logic span { font-size: 11px; padding-inline: 4px; }
+      .people-heading h2 { font-size: 13px; }
     }
   </style>
-  <link rel="stylesheet" href="theme.css?v=2">
+  <link rel="stylesheet" href="theme.css?v=3">
 </head>
 <body>
   <div class="container">
@@ -957,30 +1097,17 @@
 
         <div id="advancedSearch" hidden>
           <div class="filter-heading">
-            <div class="filter-scope">
-              <label for="advancedScope">Search in</label>
-              <select id="advancedScope">
-                <option value="">All Strata projects</option>
-                <option value="multi">Project numbers</option>
-                <option value="strata">Strata plan</option>
-              </select>
-            </div>
+            <h2>Project filters</h2>
             <button type="button" id="resetFilters">Reset filters</button>
-          </div>
-          <div class="form-group" id="advancedRange" hidden>
-            <label for="advancedQuery" id="advancedQueryLabel">Project numbers</label>
-            <input type="text" id="advancedQuery" autocomplete="off">
           </div>
           <div class="filter-grid">
             <div class="form-group">
-              <label for="filterPM">PM Name</label>
-              <input type="text" id="filterPM" list="pmOptions" autocomplete="off" placeholder="Type or select a PM">
-              <datalist id="pmOptions"></datalist>
+              <label for="advancedQuery">Project Numbers</label>
+              <input type="text" id="advancedQuery" autocomplete="off" placeholder="e.g. 5035, 5228, 5877">
             </div>
             <div class="form-group">
-              <label for="filterFA">FA Name</label>
-              <input type="text" id="filterFA" list="faOptions" autocomplete="off" placeholder="Type or select an FA">
-              <datalist id="faOptions"></datalist>
+              <label for="filterPlan">Strata Plan</label>
+              <input type="text" id="filterPlan" autocomplete="off" placeholder="e.g. LMS2371">
             </div>
             <div class="form-group">
               <label for="filterName">Project Name <small>(fuzzy search)</small></label>
@@ -995,6 +1122,14 @@
               </select>
             </div>
           </div>
+          <div class="filter-heading people-heading">
+            <h2>Match across roles</h2>
+            <div class="match-logic" id="acrossRoles" role="radiogroup" aria-label="Match across roles">
+              <label><input type="radio" name="across" value="and" checked><span>AND · All</span></label>
+              <label><input type="radio" name="across" value="or"><span>OR · Any</span></label>
+            </div>
+          </div>
+          <div class="filter-grid" id="peopleFilters"></div>
         </div>
 
         <button class="btn btn-primary" id="searchBtn" style="width: 100%;">Search Projects</button>
@@ -1048,7 +1183,8 @@
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-  <script src="project-search.js?v=2"></script>
+  <script src="project-search.js?v=3"></script>
+  <script src="advanced-search.js"></script>
   <script src="data-source.js"></script>
   <script>
     // ═══════════════════════════════════════════════════════════════
@@ -1058,6 +1194,7 @@
     // The two forms keep their own drafts. Only submitted criteria produce results.
     const lastStrataSearch = { standard: null, advanced: null };
     let strataView = 'standard';
+    let advanced;
     let strataIndex;
     let gstProjects = new Set();
     let rmIndex;
@@ -1113,17 +1250,17 @@
       });
 
       document.getElementById('advancedBtn').addEventListener('click', toggleAdvanced);
-      document.getElementById('advancedScope').addEventListener('change', updateAdvancedScope);
-      document.getElementById('advancedSearch').addEventListener('input', updateSearchButton);
-      document.getElementById('resetFilters').addEventListener('click', resetFilters);
-      updateAdvancedScope();
+      advanced = createAdvancedSearch(updateSearchButton, criteria => {
+        lastStrataSearch.advanced = criteria;
+        restoreStrataResults();
+      });
 
       document.getElementById('searchBtn').addEventListener('click', performSearch);
       document.getElementById('rmSearchBtn').addEventListener('click', performRMSearch);
       document.getElementById('clearBtn').addEventListener('click', clearResults);
 
       document.getElementById('strataContent').addEventListener('keydown', e => {
-        if (e.target.tagName === 'INPUT' && e.key === 'Enter' && !e.isComposing) {
+        if (e.target.type === 'text' && e.key === 'Enter' && !e.isComposing && !e.defaultPrevented) {
           e.preventDefault();
           performSearch();
         }
@@ -1135,6 +1272,7 @@
 
     function switchTopTab(tab) {
       if (tab === activeTab) return;
+      advanced.close();
       activeTab = tab;
 
       const strataTab = document.getElementById('tabStrata');
@@ -1162,6 +1300,7 @@
     }
 
     function toggleAdvanced() {
+      advanced.close();
       const search = document.getElementById('strataContent');
       const open = strataView !== 'advanced';
       strataView = open ? 'advanced' : 'standard';
@@ -1170,7 +1309,7 @@
       document.getElementById('advancedSearch').hidden = !open;
       updateSearchButton();
       restoreStrataResults();
-      // On short screens show the full form below the two header buttons.
+      // Start at the form on screens too short for the summary and filters.
       const bounds = search.getBoundingClientRect();
       if (bounds.top < 70 || bounds.bottom > window.innerHeight - 20) {
         const sections = [document.querySelector('.data-sync'), document.getElementById('stats')];
@@ -1192,28 +1331,9 @@
       else hideResults();
     }
 
-    function updateAdvancedScope() {
-      const scope = document.getElementById('advancedScope').value;
-      const query = document.getElementById('advancedQuery');
-      query.value = '';
-      document.getElementById('advancedRange').hidden = !scope;
-      document.getElementById('advancedQueryLabel').textContent =
-        scope === 'strata' ? 'Strata Plan' : 'Project Numbers';
-      query.placeholder = scope === 'strata' ? 'e.g. LMS2371' : 'e.g. 5035, 5228, 5877';
-      updateSearchButton();
-    }
-
     function updateSearchButton() {
       document.getElementById('searchBtn').disabled =
-        strataView === 'advanced' && !advancedCriteria();
-    }
-
-    function resetFilters() {
-      for (const [id] of Object.values(filterFields)) document.getElementById(id).value = '';
-      document.getElementById('advancedScope').value = '';
-      updateAdvancedScope();
-      lastStrataSearch.advanced = null;
-      hideResults();
+        strataView === 'advanced' && !advanced.criteria();
     }
 
     function hideResults() {
@@ -1311,7 +1431,7 @@
       const rm = optional(parseRM, 'rm.csv');
       if (!pm.length || !fa.length || !nlm.length) throw new Error('Empty Strata data');
       return {
-        strata: buildSearchIndex(pm, fa, nlm, ap, ar),
+        strata: ProjectSearch.buildIndex(pm, fa, nlm, ap, ar),
         rm: rm && buildRMIndex(rm),
         gst
       };
@@ -1321,10 +1441,7 @@
       strataIndex = data.strata;
       rmIndex = data.rm;
       gstProjects = data.gst;
-      for (const key of ['pmOptions', 'faOptions']) {
-        const list = document.getElementById(key);
-        list.replaceChildren(...strataIndex[key].map(name => new Option(name, name)));
-      }
+      advanced.setOptions(strataIndex);
       const rmButton = document.getElementById('rmSearchBtn');
       rmButton.disabled = !rmIndex;
       rmButton.textContent = rmIndex ? 'Search RM Projects' : 'RM data unavailable. Refresh to retry.';
@@ -1448,20 +1565,6 @@
     // ═══════════════════════════════════════════════════════════════
     //  INDEX BUILDING
     // ═══════════════════════════════════════════════════════════════
-    function buildSearchIndex(pm, fa, nlm, ap, ar) {
-      const index = ProjectSearch.buildIndex(pm, fa, nlm);
-      // Portfolio assignments depend on the number, independently of PM and NLM status.
-      function assignPortfolio(record, proj) {
-        const num = parseInt(proj, 10);
-        const missing = index.projects.has(proj) ? '—' : '-';
-        record.ap = findPerson(proj, num, ap) || missing;
-        record.ar = findPerson(proj, num, ar) || missing;
-      }
-      index.projects.forEach(assignPortfolio);
-      index.faOnly.forEach(assignPortfolio);
-      return index;
-    }
-
     function buildRMIndex(records) {
       const index = new Map();
       records.forEach(r => {
@@ -1471,54 +1574,22 @@
       return index;
     }
 
-    function findPerson(key, num, data) {
-      for (const e of data) {
-        const ps = (e.Portfolio || '').trim();
-        const inc = (e.Include || '').split(',').map(s => s.trim()).filter(Boolean);
-        const exc = (e.Exclude || '').split(',').map(s => s.trim()).filter(Boolean);
-        if (inc.includes(key)) return e.Name;
-        if (ps.endsWith('+')) {
-          const start = parseInt(ps.slice(0, -1));
-          if (num >= start && !exc.includes(key)) return e.Name;
-        } else if (ps.includes('-')) {
-          const [a, b] = ps.split('-').map(Number);
-          if (num >= a && num <= b && !exc.includes(key)) return e.Name;
-        }
-      }
-      return null;
-    }
-
     // ═══════════════════════════════════════════════════════════════
     //  STRATA SEARCH
     // ═══════════════════════════════════════════════════════════════
-    const filterFields = {
-      pm: ['filterPM', 'PM'], fa: ['filterFA', 'FA'],
-      name: ['filterName', 'Project'], status: ['filterNLM', 'Status']
-    };
-
-    function advancedCriteria() {
-      const scope = document.getElementById('advancedScope').value;
-      const query = scope ? document.getElementById('advancedQuery').value.trim() : '';
-      const filters = {};
-      for (const [key, [id]] of Object.entries(filterFields)) {
-        filters[key] = document.getElementById(id).value.trim();
-      }
-      // A selected range must never silently fall back to all assignments.
-      if (!query && (scope || !Object.values(filters).some(Boolean))) return null;
-      return { mode: scope || 'simple', query, ...filters };
-    }
-
     function performSearch() {
       if (!dataVersion) { alert('Data is not ready. Check the data status above.'); return; }
       let criteria;
       if (strataView === 'advanced') {
-        criteria = advancedCriteria();
+        criteria = advanced.criteria();
         if (!criteria) return;
+        if (document.activeElement.type === 'text') document.activeElement.blur();
       } else {
         const query = document.getElementById('searchInput').value.trim();
         if (!query) { alert('Enter a search term.'); return; }
         criteria = { mode: searchMode, query };
       }
+      advanced.close();
       lastStrataSearch[strataView] = criteria;
       runStrataSearch(criteria);
     }
@@ -1527,45 +1598,8 @@
       const startTime = performance.now();
       const { results, nlmProjects } = ProjectSearch.search(strataIndex, criteria);
       displayResults(results, performance.now() - startTime, criteria, nlmProjects, scroll);
-      renderAppliedFilters(criteria);
-    }
-
-    function renderAppliedFilters(criteria) {
-      const chips = document.getElementById('appliedFilters');
-      chips.replaceChildren();
-      if (strataView !== 'advanced') return;
-      const fields = {
-        ...filterFields, query: ['advancedQuery', criteria.mode === 'strata' ? 'Plan' : 'Number']
-      };
-      for (const [key, [id, label]] of Object.entries(fields)) {
-        if (!criteria[key]) continue;
-        const field = document.getElementById(id);
-        const text = key === 'status'
-          ? Array.from(field.options).find(option => option.value === criteria.status).textContent
-          : label + ' · ' + criteria[key];
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'filter-chip';
-        chip.textContent = text + ' ×';
-        chip.setAttribute('aria-label', 'Remove ' + text);
-        chip.addEventListener('click', () => {
-          // Apply the removal to the displayed search without submitting draft edits.
-          const next = { ...criteria, [key]: '' };
-          if (key === 'query') next.mode = 'simple';
-          if (field.value.trim() === criteria[key]) {
-            if (key !== 'query') field.value = '';
-            else if (document.getElementById('advancedScope').value === criteria.mode) {
-              document.getElementById('advancedScope').value = '';
-              updateAdvancedScope();
-            }
-          }
-          lastStrataSearch.advanced = next.query || Object.keys(filterFields).some(k => next[k]) ? next : null;
-          updateSearchButton();
-          restoreStrataResults();
-          (chips.querySelector('button') || document.getElementById('advancedScope')).focus();
-        });
-        chips.append(chip);
-      }
+      if (strataView === 'advanced') advanced.renderApplied(criteria);
+      else document.getElementById('appliedFilters').replaceChildren();
     }
 
     function gstBadge(proj) {
@@ -1614,6 +1648,7 @@
             <h3>No Results Found</h3>
             <p>Try adjusting your search criteria</p>
           </div>`;
+        if (scroll && strataView === 'advanced') container.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
 
